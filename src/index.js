@@ -21,7 +21,27 @@ async function withTicket(env, task) {
   if (!task.answer) return task;
   const { hidden, ...answer } = task.answer;
   const names = answer.fields.filter(f => f.type !== 'hidden').map(f => f.name);
-  return { ...task, answer: { ...answer, ticket: await seal(env, { action: answer.action, hidden, names }) } };
+  // q: the question without its scripts, kept for the AI explanation so /api/explain only ever explains a real task
+  const q = (task.questionHtml || '').replace(/<script[\s\S]*?<\/script>/g, '').replace(/<canvas[\s\S]*?<\/canvas>/g, '[Schaubild]').slice(0, 8000);
+  return { ...task, answer: { ...answer, ticket: await seal(env, { action: answer.action, hidden, names, q }) } };
+}
+const PROMPT = `Du hilfst Schülerinnen und Schülern, eine Mathe-Aufgabe zu verstehen. Die Aufgabe kommt als HTML mit MathML, bei Bedarf mit Bild.
+Erkläre den Lösungsweg auf Deutsch in kurzen, nummerierten Schritten, so dass man ihn nachrechnen kann.
+Schreibe nur Text, kein LaTeX und kein Markdown. Formeln schreibst du so, wie man sie eintippt: ^ für Potenzen, * für mal, / für Brüche, sqrt() für Wurzeln.
+Schließe mit einer Zeile "Ergebnis: ..." in genau dieser Schreibweise. Wenn mehrere Eingabefelder gefragt sind, nenne jedes einzeln.`;
+async function explain(env, q, image) {
+  const content = [{ type: 'text', text: q }];
+  // task images on mathebattle.de are public files; the diagram snapshot comes from the browser
+  for (const m of q.matchAll(/src=['"](\/img\/[^'"]+)['"]/g)) content.push({ type: 'image_url', image_url: { url: 'https://mathebattle.de' + m[1] } });
+  if (typeof image === 'string' && /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(image) && image.length < 2_000_000)
+    content.push({ type: 'image_url', image_url: { url: image } });
+  const r = await fetch('https://api.deepseek.com/chat/completions', {
+    method: 'POST',
+    headers: { authorization: `Bearer ${env.DEEPSEEK_API_KEY}`, 'content-type': 'application/json' },
+    body: JSON.stringify({ model: 'deepseek-flash', max_tokens: 6000, messages: [{ role: 'system', content: PROMPT }, { role: 'user', content }] }),
+  });
+  if (!r.ok) throw new Error(`KI nicht erreichbar (${r.status})`);
+  return (await r.json()).choices?.[0]?.message?.content?.trim() || 'Keine Erklärung erhalten.';
 }
 const json = (data, status = 200) => Response.json(data, { status, headers: { 'cache-control': 'no-store' } });
 
@@ -93,6 +113,15 @@ export default {
         const page = await post(cookies, '/edu_randomtasks/show_term', { inp_term_str: String(term).slice(0, 300), x_str: 'x' }, { 'x-csrf-token': t.hidden._csrfToken ?? '', 'x-requested-with': 'XMLHttpRequest' });
         const math = page.status === 200 ? page.html.match(/<math[\s\S]*<\/math>/)?.[0] ?? null : null;
         return json({ math });
+      }
+      // AI explanation of one task (DeepSeek). The task text comes from the sealed ticket, never from the browser;
+      // the browser may add a snapshot of the diagram it drew.
+      if (url.pathname === '/api/explain' && req.method === 'POST') {
+        await open(env, req.headers.get('x-session')); // logged-in users only
+        if (!env.DEEPSEEK_API_KEY) return json({ error: 'Die KI-Erklärung ist noch nicht eingerichtet.' }, 503);
+        const { ticket, image } = await req.json();
+        const t = await open(env, ticket);
+        return json({ text: await explain(env, t.q, image) });
       }
       if (url.pathname === '/api/page' && req.method === 'GET') {
         const cookies = await open(env, req.headers.get('x-session'));

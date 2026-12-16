@@ -13,6 +13,7 @@ globalThis.fetch = async (url, init = {}) => {
     const ok = new URLSearchParams(init.body).get('password') === 'right';
     return new Response('', { status: 302, headers: { location: ok ? '/dashboard' : '/users/login', 'set-cookie': 'CAKEPHP=s1; HttpOnly' } });
   }
+  if (url.startsWith('https://api.deepseek.com')) { seen.push({ ai: JSON.parse(init.body) }); return Response.json({ choices: [{ message: { content: '1. Schritt\nErgebnis: 2a' } }] }); }
   if (url.endsWith('/training_show/478')) return new Response(TASK);
   if (url.endsWith('/edu_randomtasks/check')) return new Response('', { status: 302, headers: { location: 'https://mathebattle.de/edu_randomtasks/result' } });
   if (url.endsWith('/edu_randomtasks/result')) return new Response(`<div id="flashMessage" class="message">Leider falsch.</div>${TASK}`);
@@ -98,6 +99,14 @@ assert.deepEqual(parseTask(`<h2 class="aufgabe">Aufgabe:</h2> <h3 class='typ'>Ty
   assert.equal(sent.get('term'), '2a'); assert.equal(sent.get('rsid'), 'R1'); assert.equal(sent.get('_csrfToken'), 'SECRET'); assert.equal(sent.get('extra'), null);
   const res = await c.json();
   assert.equal(res.result.verdict, 'wrong'); assert.equal(res.next.type, 'T'); assert.ok(res.next.answer.ticket);
+  // AI: the task text comes from the ticket; without a key it says so
+  const ex = b => call('/api/explain', { method: 'POST', headers: { 'x-session': session }, body: JSON.stringify(b) });
+  assert.equal((await ex({ ticket: task.answer.ticket })).status, 503);
+  env.DEEPSEEK_API_KEY = 'k';
+  assert.equal((await (await ex({ ticket: task.answer.ticket, image: 'data:image/png;base64,AAAA' })).json()).text, '1. Schritt\nErgebnis: 2a');
+  const ai = seen.findLast(x => x.ai).ai.messages[1].content;
+  assert.ok(ai[0].text.includes('<p>Q</p>') && ai[1].image_url.url.startsWith('data:image/png'));
+  assert.equal((await ex({ ticket: 'a.b' })).status, 502);
   // a forged ticket is refused
   assert.equal((await call('/api/check', { method: 'POST', headers: { 'x-session': session }, body: JSON.stringify({ ticket: 'a.b', fields: {} }) })).status, 502);
 }

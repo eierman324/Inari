@@ -149,16 +149,17 @@ function sandbox(figHtml) {
 <style>html,body{margin:0;background:#f4f1ee;overflow:hidden}#mp{display:inline-block;padding:8px}#mp>*{float:none!important;margin:0!important}canvas{display:block}</style>
 <script src="/js/jquery.min.js"></script><script src="/js/mathebattle/kosy_2d.js"></script>
 <div id="mp">${figHtml}</div>
-<script>addEventListener('load',()=>setTimeout(()=>{const m=document.getElementById('mp');parent.postMessage({mpFig:${id},w:m.offsetWidth,h:m.offsetHeight},'*')},50))</script>`;
+<script>addEventListener('load',()=>setTimeout(()=>{const m=document.getElementById('mp');let snap=null;try{snap=document.querySelector('canvas').toDataURL('image/png')}catch(e){}parent.postMessage({mpFig:${id},w:m.offsetWidth,h:m.offsetHeight,snap},'*')},50))</script>`;
   frame.dataset.fig = id;
   return frame;
 }
 // The iframe reports its natural size; scale it to fit its box, keeping its shape.
-const figSizes = new Map();
+const figSizes = new Map(), snaps = new WeakMap();
 addEventListener('message', e => {
   const frame = [...document.querySelectorAll('iframe[data-fig]')].find(f => f.contentWindow === e.source);
   if (!frame || e.data?.mpFig !== Number(frame.dataset.fig)) return;
   figSizes.set(frame, { w: +e.data.w || 300, h: +e.data.h || 300 });
+  if (typeof e.data.snap === 'string') frame.dataset.snap = '1', snaps.set(frame, e.data.snap);
   fit(frame);
 });
 function fit(frame) {
@@ -173,6 +174,24 @@ function figure(figHtml) {
   fitObserver.observe(box);
   return h('div', { class: 'figure' }, box,
     h('button', { class: 'figure__zoom', type: 'button', 'aria-label': 'Schaubild vergrößern', onclick: () => zoom(figHtml) }, svg('<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>')));
+}
+// The AI explanation: DeepSeek reads the task (from the server) and the drawn diagram, and explains the way to the result.
+async function explainTask(task) {
+  const text = h('div', { class: 'explain__text' }, h('div', { class: 'thinking' }, h('i'), h('i'), h('i'), h('span', {}, 'Die KI rechnet nach. Das dauert bis zu einer Minute.')));
+  const dlg = h('dialog', { class: 'explain', 'aria-label': 'Lösungsweg' },
+    h('div', { class: 'explain__card' },
+      h('div', { class: 'explain__head' }, h('p', { class: 'eyebrow' }, 'Lösungsweg mit KI'), h('button', { class: 'btn ghost', type: 'button', onclick: () => dlg.close() }, 'Schließen')),
+      text,
+      h('p', { class: 'explain__note' }, 'Die KI kann sich verrechnen. Prüf die Schritte, bevor du abgibst.')));
+  dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
+  dlg.addEventListener('close', () => dlg.remove());
+  document.body.append(dlg);
+  dlg.showModal();
+  const frame = view.querySelector('.figure iframe');
+  try {
+    const r = await api('/api/explain', { ticket: task.answer.ticket, image: frame ? snaps.get(frame) : undefined });
+    text.replaceChildren(...r.text.split(/\n+/).filter(l => l.trim()).map(l => h('p', { class: /^Ergebnis:/.test(l) ? 'result' : '' }, l)));
+  } catch (e) { text.replaceChildren(h('p', { class: 'muted' }, e.message)); }
 }
 function zoom(figHtml) {
   const box = h('div', { class: 'figure__box' }, sandbox(figHtml));
@@ -403,7 +422,8 @@ function taskView(task, { label, backTo, stats, again, result }) {
         banner,
         question(text),
         ok
-          ? h('form', { class: 'answer', onsubmit: send }, fieldsBox, term ? preview : null, submit)
+          ? h('form', { class: 'answer', onsubmit: send }, fieldsBox, term ? preview : null, submit,
+              h('button', { class: 'btn ghost explain-btn', type: 'button', onclick: () => explainTask(task) }, 'Lösungsweg erklären'))
           : h('p', { class: 'notice' }, drawn ? 'Bei dieser Aufgabe zeichnest du die Antwort ins Schaubild. Das kann MathePeace noch nicht.' : 'Diese Eingabeart unterstützt MathePeace noch nicht.'),
         term ? h('p', { class: 'hint' }, h('span', {}, 'Potenzen mit ', h('kbd', {}, '^'), ', mal mit ', h('kbd', {}, '*'))) : null))));
   // on phones the keyboard would cover half the task, so only focus with a mouse
