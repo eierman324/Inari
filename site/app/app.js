@@ -146,7 +146,7 @@ function sandbox(figHtml) {
   frame.srcdoc = `<!doctype html><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src https://mathebattle.de 'unsafe-inline'; style-src 'unsafe-inline'; img-src https://mathebattle.de data:">
 <base href="https://mathebattle.de/">
-<style>html,body{margin:0;background:#f4f1ee;overflow:hidden}#mp{display:inline-block;padding:8px}#mp>*{float:none!important;margin:0!important}canvas{display:block}</style>
+<style>html,body{margin:0;background:#f3f5f9;overflow:hidden}#mp{display:inline-block;padding:8px}#mp>*{float:none!important;margin:0!important}canvas{display:block}</style>
 <script src="/js/jquery.min.js"></script><script src="/js/mathebattle/kosy_2d.js"></script>
 <div id="mp">${figHtml}</div>
 <script>addEventListener('load',()=>setTimeout(()=>{const m=document.getElementById('mp');let snap=null;try{snap=document.querySelector('canvas').toDataURL('image/png')}catch(e){}parent.postMessage({mpFig:${id},w:m.offsetWidth,h:m.offsetHeight,snap},'*')},50))</script>`;
@@ -436,7 +436,8 @@ function taskView(task, { label, backTo, stats, again, result }) {
           ? h('form', { class: 'answer', onsubmit: send }, fieldsBox, term ? preview : null, submit,
               h('button', { class: 'btn ghost explain-btn', type: 'button', onclick: () => explainTask(task) }, 'Lösungsweg erklären'))
           : h('p', { class: 'notice' }, drawn ? 'Bei dieser Aufgabe zeichnest du die Antwort ins Schaubild. Das kann MathePeace noch nicht.' : 'Diese Eingabeart unterstützt MathePeace noch nicht.'),
-        term ? h('p', { class: 'hint' }, h('span', {}, 'Potenzen mit ', h('kbd', {}, '^'), ', mal mit ', h('kbd', {}, '*'))) : null))));
+        // Mathebattle often prints its own input hint under the field; ours only when it does not
+        term && !fieldsBox.querySelector('.comment') ? h('p', { class: 'hint' }, h('span', {}, 'Potenzen mit ', h('kbd', {}, '^'), ', mal mit ', h('kbd', {}, '*'))) : null))));
   // on phones the keyboard would cover half the task, so only focus with a mouse
   if (ok && matchMedia('(pointer: fine)').matches) visible[0].focus();
 }
