@@ -11,8 +11,14 @@ console.log('login ok, landing:', landing);
 
 mkdirSync('probe', { recursive: true });
 const paths = process.argv.slice(2).length ? process.argv.slice(2) : [new URL(landing, 'https://mathebattle.de').pathname];
-for (const p of paths) {
-  const page = await get(cookies, p);
+for (let p of paths) {
+  let page = await get(cookies, p);
+  // follow up to 3 redirects, GET only
+  for (let i = 0; i < 3 && page.location; i++) {
+    console.log(`${p} -> ${page.status} ${page.location}`);
+    p = new URL(page.location, 'https://mathebattle.de').pathname;
+    page = await get(cookies, p);
+  }
   const file = 'probe/' + (p.replace(/[^a-z0-9]+/gi, '_').replace(/^_|_$/g, '') || 'start') + '.html';
   writeFileSync(file, page.html);
   const links = [...new Set([...page.html.matchAll(/href="(\/[^"#]*)"/g)].map(m => m[1]))];

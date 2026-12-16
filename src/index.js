@@ -1,4 +1,4 @@
-import { login, get } from './mathebattle.js';
+import { login, get, parseBattles } from './mathebattle.js';
 
 // The session cookies travel to the browser AES-GCM encrypted, so the worker keeps no state.
 async function key(env) {
@@ -26,6 +26,12 @@ export default {
         if (!username || !password) return json({ error: 'missing credentials' }, 400);
         const { cookies } = await login(username, password);
         return json({ session: await seal(env, cookies) });
+      }
+      if (url.pathname === '/api/battles' && req.method === 'GET') {
+        const cookies = await open(env, req.headers.get('x-session'));
+        const page = await get(cookies, '/');
+        if (page.status !== 200) return json({ error: 'session expired' }, 401);
+        return json({ battles: parseBattles(page.html), session: await seal(env, cookies) });
       }
       if (url.pathname === '/api/page' && req.method === 'GET') {
         const cookies = await open(env, req.headers.get('x-session'));

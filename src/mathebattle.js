@@ -41,3 +41,24 @@ export async function get(cookies, path) {
   mergeCookies(cookies, res);
   return { status: res.status, location: res.headers.get('location'), html: await res.text() };
 }
+
+const unescape1 = s => s.replace(/&quot;/g, '"').replace(/&#039;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+// Some names come escaped twice (&amp;quot;).
+const unescape = s => unescape1(unescape1(s)).trim();
+
+// The battle list on "/": one link per battle under a course heading; group battles
+// (battle_box_sub) have no end date. The teacher's name in the heading is left out on purpose.
+export function parseBattles(html) {
+  const out = [];
+  let course = '';
+  const parts = html.split(/(?=<h3 class='hl_kurs'>|<a href="\/edu_battles\/start\/)/);
+  for (const part of parts) {
+    const c = part.match(/^<h3 class='hl_kurs'><em>Kurs: <\/em>([^(<]*)/);
+    if (c) { course = unescape(c[1]); continue; }
+    const b = part.match(/^<a href="\/edu_battles\/start\/(\d+)">([^<]*)<\/a>/);
+    if (!b) continue;
+    const end = part.match(/<div class='end_date'>Ende: ([^<]*)<\/div>/)?.[1].trim() ?? null;
+    out.push({ id: Number(b[1]), name: unescape(b[2]), end, course, group: !end });
+  }
+  return out;
+}
