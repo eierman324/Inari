@@ -6,32 +6,53 @@
 <title>MathePeace</title>
 <meta name="robots" content="noindex">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<meta name="theme-color" content="#111111">
+<meta name="theme-color" content="#0d0d0d">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Reddit+Sans:wght@400..700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Reddit+Sans:wght@400..700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="app.css">
 </head>
 <body>
 <header class="bar">
-  <a class="logo" href="/"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M2.5 21.5V12a9.5 9.5 0 0 1 19 0v9.5h-6V12a3.5 3.5 0 0 0-7 0v9.5z"/></svg>MathePeace</a>
-  <span class="who" id="who"></span>
-  <button class="ghost" id="logout" hidden>Abmelden</button>
+  <a class="logo" href="#/"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M2.5 21.5V12a9.5 9.5 0 0 1 19 0v9.5h-6V12a3.5 3.5 0 0 0-7 0v9.5z"/></svg>MathePeace<small>Beta</small></a>
+  <div class="user" id="user" hidden>
+    <span class="who" id="who"></span>
+    <span class="avatar" id="avatar" aria-hidden="true"></span>
+    <button class="btn ghost" id="logout">Abmelden</button>
+  </div>
 </header>
 
-<main id="view" aria-live="polite"></main>
+<main id="view" tabindex="-1" aria-live="polite"></main>
 
 <template id="t-login">
-  <section class="card narrow">
-    <h1>Mit Mathebattle anmelden</h1>
-    <p class="muted">Inoffiziell. Deine Zugangsdaten gehen beim Login über unseren Server an Mathebattle und werden dort nicht gespeichert.</p>
-    <form id="login-form">
-      <label>Benutzername<input name="username" autocomplete="username" required></label>
-      <label>Passwort<input name="password" type="password" autocomplete="current-password" required></label>
-      <label class="check"><input name="remember" type="checkbox" checked> Auf diesem Gerät merken</label>
-      <button class="primary" type="submit">Anmelden</button>
-      <p class="error" id="login-error" hidden></p>
-    </form>
+  <section class="login enter">
+    <div class="login__brand">
+      <div>
+        <p class="eyebrow">Inoffiziell für Mathebattle</p>
+        <h1>Frieden statt <em>Battle</em>.</h1>
+        <p class="lead">Deine Aufgaben, aufgeräumt auf einer Seite. Melde dich mit deinem Mathebattle-Konto an.</p>
+      </div>
+      <div class="formula" aria-hidden="true">
+        <span style="--x:12%">3(x − 2) = 2x + 7</span>
+        <span style="--x:34%">x² − 5x + 6 = 0</span>
+        <span style="--x:4%"><s>x = 13</s></span>
+      </div>
+    </div>
+    <div class="login__form">
+      <h2>Anmelden</h2>
+      <form class="stack" id="login-form">
+        <label class="field">Benutzername
+          <span class="input"><input name="username" autocomplete="username" required></span>
+        </label>
+        <label class="field">Passwort
+          <span class="input"><input name="password" type="password" autocomplete="current-password" required><button type="button" class="peek" aria-pressed="false">Zeigen</button></span>
+        </label>
+        <label class="check"><input name="remember" type="checkbox" checked> Auf diesem Gerät merken</label>
+        <button class="btn primary wide" type="submit">Anmelden</button>
+        <p class="error" id="login-error" role="alert" hidden></p>
+      </form>
+      <p class="fine">Dein Passwort speichert nur dein Browser. Beim Login reicht unser Server es an Mathebattle weiter, ohne es zu speichern. Nicht verbunden mit Mathebattle oder dessen Betreiber.</p>
+    </div>
   </section>
 </template>
 

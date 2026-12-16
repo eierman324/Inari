@@ -54,9 +54,9 @@ assert.deepEqual(parseBattle(`<h2>Mathebattle "Terme &amp; mehr" starten</h2>
   title: 'Terme & mehr', penalty: 'Nein', playable: 'von 23.09.2025, 00:00 bis 30.09.2025, 00:00',
   types: [{ id: 477, name: '1 Terme aufstellen', correct: 1, goal: 2, missing: 1 }],
 });
-assert.deepEqual(parseTask(`<h2 class="aufgabe">Aufgabe:</h2> <h3 class="typ">Typ: Terme vereinfachen (einfach)</h3> <div></div>
-<div class="exercise_question"><p>Vereinfache: <math><mn>3</mn><mi>a</mi></math></p><p class="comment">(nur verrechnen)</p></div>
-<div class="exercise_form"><form method="post" name="eingabe_form" action="/edu_randomtasks/check"><div class="term_form"><input type="text" name="term" id="term_input"></div>
+assert.deepEqual(parseTask(`<h2 class="aufgabe">Aufgabe:</h2> <h3 class='typ'>Typ: Terme vereinfachen (einfach)</h3> <div></div>
+<div class='exercise_question'><p>Vereinfache: <math><mn>3</mn><mi>a</mi></math></p><p class="comment">(nur verrechnen)</p></div>
+<div class='exercise_form'> <form name="eingabe_form" method="post" action="/edu_randomtasks/check" onsubmit="return (typeof f != 'function' || f(this))"><div class="term_form"><input type='text' name='term' id='term_input'></div>
 <input type="hidden" name="rsid" value=""><input type="hidden" name="_csrfToken" value="T"><div class="submit"><input type="submit" name="submit_button" value="lösen"></div><input type="hidden" name="no_wertung" id="no_wertung" value="0"></form></div>`), {
   type: 'Terme vereinfachen (einfach)',
   questionHtml: '<p>Vereinfache: <math><mn>3</mn><mi>a</mi></math></p><p class="comment">(nur verrechnen)</p>',

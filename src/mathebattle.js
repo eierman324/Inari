@@ -83,11 +83,14 @@ export function parseBattle(html) {
 // div.exercise_question; the answer form posts to `action` with the listed fields.
 // shortcut: questionHtml is passed through raw; the frontend must allowlist it before rendering.
 export function parseTask(html) {
-  const type = unescape(html.match(/<h3 class="typ">Typ: ([\s\S]*?)<\/h3>/)?.[1] ?? '');
-  const q = html.match(/<div class="exercise_question">([\s\S]*?)<\/div>\s*<div class="exercise_form">/);
-  const form = html.match(/<div class="exercise_form">\s*<form[^>]*action="([^"]+)"[\s\S]*?<\/form>/);
+  // Mathebattle mixes ' and " around attribute values.
+  const Q = `['"]`;
+  const attr = (tag, name) => tag.match(new RegExp(`${name}=${Q}([^'"]*)${Q}`))?.[1];
+  const type = unescape(html.match(new RegExp(`<h3 class=${Q}typ${Q}>Typ: ([\\s\\S]*?)</h3>`))?.[1] ?? '');
+  const q = html.match(new RegExp(`<div class=${Q}exercise_question${Q}>([\\s\\S]*?)</div>\\s*<div class=${Q}exercise_form${Q}>`));
+  const form = html.match(new RegExp(`<div class=${Q}exercise_form${Q}>\\s*(<form[^>]*>)[\\s\\S]*?</form>`));
   const fields = form ? [...form[0].matchAll(/<input[^>]*>/g)]
-    .map(m => ({ name: m[0].match(/name="([^"]+)"/)?.[1], type: m[0].match(/type="([^"]+)"/)?.[1] ?? 'text' }))
+    .map(m => ({ name: attr(m[0], 'name'), type: attr(m[0], 'type') ?? 'text' }))
     .filter(f => f.name && f.name !== '_csrfToken' && f.type !== 'submit') : [];
-  return { type, questionHtml: q ? q[1].trim() : null, answer: form ? { action: form[1], fields } : null };
+  return { type, questionHtml: q ? q[1].trim() : null, answer: form ? { action: attr(form[1], 'action'), fields } : null };
 }
