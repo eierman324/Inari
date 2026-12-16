@@ -306,6 +306,16 @@ async function battleView(id) {
   );
 }
 
+// A formula is centred on its own line only when nothing else stands in its paragraph.
+function question(html) {
+  const q = h('div', { class: 'question' }, clean(html));
+  q.querySelectorAll('math').forEach(m => {
+    const rest = [...m.parentNode.childNodes].filter(n => n !== m && n.localName !== 'br' && n.textContent.trim());
+    if (!rest.length) m.classList.add('solo');
+  });
+  return q;
+}
+
 async function trainingView(type, from) {
   loading(true);
   const { task } = await api(`/api/training/${type}`);
@@ -330,7 +340,7 @@ async function trainingView(type, from) {
     h('section', { class: `stage ${fig ? 'has-fig' : ''}` },
       fig ? h('div', { class: 'figures' }, figure(fig)) : null,
       h('div', { class: 'side' },
-        h('div', { class: 'question' }, clean(text)),
+        question(text),
         ok
           ? h('form', { class: 'answer', onsubmit: e => e.preventDefault() }, fieldsBox,
               h('button', { class: 'btn primary', type: 'submit', disabled: '', title: 'Abgeben ist noch nicht freigeschaltet' }, 'Abgeben'))
