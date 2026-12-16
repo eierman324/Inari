@@ -244,7 +244,7 @@ async function battlesView() {
   const list = h('div');
   const draw = () => {
     const q = query.toLowerCase();
-    const shown = battles.filter(b => (filter === 'all' || (filter === 'open' ? isOpen(b.end) : !isOpen(b.end))) && b.name.toLowerCase().includes(q));
+    const shown = battles.filter(b => (filter === 'open' ? isOpen(b.end) : !isOpen(b.end)) && b.name.toLowerCase().includes(q));
     const courses = new Map();
     for (const b of shown) courses.set(b.course, [...(courses.get(b.course) || []), b]);
     let i = 0;
@@ -252,7 +252,7 @@ async function battlesView() {
       h('h2', {}, course || 'Ohne Kurs', h('span', { class: 'count' }, String(items.length))),
       h('ul', { class: 'grid' }, items.map(b => stagger(card(b), i++))))) : [h('p', { class: 'empty' }, filter === 'open' ? 'Gerade ist kein Battle offen. Frieden.' : 'Nichts gefunden.')]));
   };
-  const TABS = ['open', 'all', 'past'];
+  const TABS = ['open', 'past'];
   const ind = h('span', { class: 'chip-ind', 'aria-hidden': 'true' });
   const chips = h('div', { class: 'chips', role: 'group', 'aria-label': 'Filter' }, ind);
   const moveInd = () => { const on = chips.querySelector('[aria-pressed=true]'); if (on) { ind.style.width = `${on.offsetWidth}px`; ind.style.transform = `translateX(${on.offsetLeft - 4}px)`; } };
@@ -264,9 +264,9 @@ async function battlesView() {
     draw();
   };
   const chip = (id, label) => h('button', { class: 'chip', 'data-id': id, 'aria-pressed': String(filter === id), onclick: () => pick(id, Math.sign(TABS.indexOf(id) - TABS.indexOf(filter))) }, label);
-  chips.append(chip('open', 'Offen'), chip('all', 'Alle'), chip('past', 'Vorbei'));
+  chips.append(chip('open', 'Offen'), chip('past', 'Vorbei'));
   // swipe left / right switches the tab
-  swipe = { left: () => TABS.indexOf(filter) < 2 && pick(TABS[TABS.indexOf(filter) + 1], 1), right: () => TABS.indexOf(filter) > 0 && pick(TABS[TABS.indexOf(filter) - 1], -1) };
+  swipe = { left: () => TABS.indexOf(filter) < TABS.length - 1 && pick(TABS[TABS.indexOf(filter) + 1], 1), right: () => TABS.indexOf(filter) > 0 && pick(TABS[TABS.indexOf(filter) - 1], -1) };
   const nOpen = h('b', {}, '0'), nAll = h('b', {}, '0');
 
   show(

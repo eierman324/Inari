@@ -72,7 +72,14 @@ export default {
         const cookies = await open(env, req.headers.get('x-session'));
         const page = await get(cookies, '/');
         if (page.status !== 200) return json({ error: 'session expired' }, 401);
-        return json({ battles: parseBattles(page.html), session: await seal(env, cookies) });
+        const battles = parseBattles(page.html);
+        // group battles show no end on the list; their start page has it ("von … bis 18.01.2027, 17:07")
+        await Promise.all(battles.filter(b => !b.end).map(async b => {
+          const p = await get(cookies, `/edu_battles/start/${b.id}`).catch(() => null);
+          const bis = p?.status === 200 && parseBattle(p.html).playable?.match(/bis (\d\d)\.(\d\d)\.\d\d(\d\d)/);
+          if (bis) b.end = `${bis[1]}.${bis[2]}.${bis[3]}`;
+        }));
+        return json({ battles, session: await seal(env, cookies) });
       }
       const battle = url.pathname.match(/^\/api\/battles\/(\d+)$/);
       if (battle && req.method === 'GET') {
