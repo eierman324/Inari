@@ -141,8 +141,11 @@ export function parseStats(html) {
 // The page after an answer: "<h2>Leider falsch !</h2>" (or a right one) and #response with the task,
 // Mathebattle's own solution and what was typed. The buttons and the rest of the page stay out.
 export function parseResult(html) {
-  const head = html.match(/<h2>([^<]*?)\s*!?\s*<\/h2>\s*<div id=['"]response['"]>/)?.[1]?.trim() ?? '';
-  const body = html.match(/<div id=['"]response['"]>([\s\S]*?)<div class=["']right buttons["']>/)?.[1]?.trim() ?? null;
+  const head = html.match(/<h2>([^<]*?)\s*!?\s*<\/h2>\s*<div id=['"]response['"]>/)?.[1]?.trim()
+    ?? html.match(/<h2>((?:Richtig|Leider|Falsch|Super|Korrekt)[^<]*?)\s*!?\s*<\/h2>/i)?.[1]?.trim() ?? '';
+  // the buttons row may be missing (e.g. after a right answer): then #response ends where the page footer starts
+  const body = (html.match(/<div id=['"]response['"]>([\s\S]*?)<div class=["']right buttons["']>/)?.[1]
+    ?? html.match(/<div id=['"]response['"]>([\s\S]*?)<div id=["']footer["']>/)?.[1]?.replace(/(\s*<\/div>)+\s*$/, ''))?.trim() || null;
   const verdict = /falsch|leider/i.test(head) ? 'wrong' : /richtig|korrekt/i.test(head) ? 'right' : null;
   const again = html.match(/<div class=["']right buttons["']>[\s\S]*?href="([^"]+)"/)?.[1] ?? null;
   return { verdict, title: head || null, messageHtml: body, again };

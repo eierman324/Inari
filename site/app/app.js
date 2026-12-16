@@ -414,7 +414,7 @@ function taskView(task, { label, backTo, stats, again, result }) {
     const next = h('button', { class: 'btn primary', type: 'button', onclick: again }, 'Nächste Aufgabe', svg(ARROW));
     side.replaceChildren(
       h('div', { class: `verdict big ${res.verdict || ''}`, role: 'status' }, h('b', {}, res.verdict === 'right' ? 'Richtig!' : res.verdict === 'wrong' ? 'Leider falsch.' : 'Abgegeben.')),
-      res.messageHtml ? h('div', { class: 'question solution' }, clean(res.messageHtml)) : null,
+      ...(res.messageHtml ? [h('div', { class: 'question solution' }, clean(res.messageHtml))] : []),
       next);
     side.scrollTop = 0;
     next.focus();

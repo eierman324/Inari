@@ -105,7 +105,7 @@ assert.deepEqual(parseTask(`<h2 class="aufgabe">Aufgabe:</h2> <h3 class='typ'>Ty
   env.DEEPSEEK_API_KEY = 'k';
   assert.equal((await (await ex({ ticket: task.answer.ticket, image: 'data:image/png;base64,AAAA' })).json()).text, '1. Schritt\nErgebnis: 2a');
   const ai = seen.findLast(x => x.ai).ai.messages[1].content;
-  assert.ok(ai[0].text.includes('<p>Q</p>') && ai[1].image_url.url.startsWith('data:image/png'));
+  assert.ok(ai[0].text.includes('<p>Q</p>') && ai[0].text.includes('[Feld term]') && ai[1].image_url.url.startsWith('data:image/png'));
   assert.equal((await ex({ ticket: 'a.b' })).status, 502);
   // a forged ticket is refused
   assert.equal((await call('/api/check', { method: 'POST', headers: { 'x-session': session }, body: JSON.stringify({ ticket: 'a.b', fields: {} }) })).status, 502);
@@ -113,4 +113,5 @@ assert.deepEqual(parseTask(`<h2 class="aufgabe">Aufgabe:</h2> <h3 class='typ'>Ty
 assert.deepEqual(parseStats(`<div id='EduBattleStat'> <h3>x</h3> <div class='fleft'>Versuche:</div><div class='fright'>26</div> <div class='fleft'>davon richtig:</div><div class='fright'> 12</div> <div class='fleft'>davon falsch:</div><div class='fright'> 14</div> <div class='fleft'><strong>Punkte:</strong></div><div class='fright'><strong>30</strong></div> <div class='fleft'></div><div class='fright'><strong><em><a href="#">mehr</a>`), { tries: 26, right: 12, wrong: 14, points: 30 });
 assert.equal(parseResult(`<h2>Richtig !</h2> <div id='response'><p>a</p><div class="right buttons"><a href="/x">n</a></div></div>`).verdict, 'right');
 assert.equal(parseTask(`<h2>Aufgabe: (2 Punkte)</h2>`).points, 2);
+assert.equal(parseResult(`<h2>Richtig !</h2> <div id='response'><h4>Lösung:</h4><p>a</p> </div> </div> <div id="footer"><p>x</p></div>`).messageHtml, '<h4>Lösung:</h4><p>a</p>');
 console.log('selftest ok');

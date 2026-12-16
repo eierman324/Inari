@@ -23,14 +23,23 @@ async function withTicket(env, task) {
   const names = answer.fields.filter(f => f.type !== 'hidden').map(f => f.name);
   // q: the question without its scripts, kept for the AI explanation so /api/explain only ever explains a real task
   const q = (task.questionHtml || '').replace(/<script[\s\S]*?<\/script>/g, '').replace(/<canvas[\s\S]*?<\/canvas>/g, '[Schaubild]').slice(0, 8000);
-  return { ...task, answer: { ...answer, ticket: await seal(env, { action: answer.action, hidden, names, q }) } };
+  // f: the answer form as plain text ("y= [Feld term]"), so the AI writes its result in the shape the field expects
+  const f = answer.html
+    .replace(/<select\b[^>]*name=['"]([^'"]+)['"][^>]*>([\s\S]*?)<\/select>/g, (_, n, o) => ` [Auswahl ${n}: ${[...o.matchAll(/>([^<]*)<\/option>/g)].map(m => m[1].trim()).join(' | ')}] `)
+    .replace(/<input\b[^>]*name=['"]([^'"]+)['"][^>]*>/g, ' [Feld $1] ')
+    .replace(/<math[\s\S]*?<\/math>/g, m => m.replace(/<[^>]+>/g, ''))
+    .replace(/<br\s*\/?>|<\/(p|div)>/g, '\n').replace(/<[^>]+>/g, '').replace(/[ \t]+/g, ' ').replace(/\n\s*/g, '\n').trim().slice(0, 2000);
+  return { ...task, answer: { ...answer, ticket: await seal(env, { action: answer.action, hidden, names, q, f }) } };
 }
 const PROMPT = `Du hilfst Schülerinnen und Schülern, eine Mathe-Aufgabe zu verstehen. Die Aufgabe kommt als HTML mit MathML, bei Bedarf mit Bild.
 Erkläre den Lösungsweg auf Deutsch in kurzen, nummerierten Schritten, so dass man ihn nachrechnen kann.
 Schreibe nur Text, kein LaTeX und kein Markdown. Formeln schreibst du so, wie man sie eintippt: ^ für Potenzen, * für mal, / für Brüche, sqrt() für Wurzeln.
-Schließe mit einer Zeile "Ergebnis: ..." in genau dieser Schreibweise. Wenn mehrere Eingabefelder gefragt sind, nenne jedes einzeln.`;
-async function explain(env, q, image) {
-  const content = [{ type: 'text', text: q }];
+Unter der Aufgabe steht das Eingabeformular als Text, Felder als [Feld name], Auswahllisten als [Auswahl name: Optionen].
+Schließe mit einer Zeile "Ergebnis: ..." mit genau dem, was man ins Feld tippt: ohne "f(x) =" oder "y =", wenn das schon vor dem Feld steht.
+Bei genau einem Feld steht nach "Ergebnis:" nur der Wert, ohne Feldnamen (also "Ergebnis: x+2", nicht "term = x+2").
+Bei mehreren Feldern nennst du jedes Feld mit der Beschriftung, die davor steht (z. B. "Zähler: 3; Nenner: 4"), bei Auswahllisten die passende Option.`;
+async function explain(env, q, f, image) {
+  const content = [{ type: 'text', text: `Aufgabe:\n${q}\n\nEingabeformular:\n${f || '(unbekannt)'}` }];
   // task images on mathebattle.de are public files; the diagram snapshot comes from the browser
   for (const m of q.matchAll(/src=['"](\/img\/[^'"]+)['"]/g)) content.push({ type: 'image_url', image_url: { url: 'https://mathebattle.de' + m[1] } });
   if (typeof image === 'string' && /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(image) && image.length < 2_000_000)
@@ -38,10 +47,14 @@ async function explain(env, q, image) {
   const r = await fetch('https://api.deepseek.com/chat/completions', {
     method: 'POST',
     headers: { authorization: `Bearer ${env.DEEPSEEK_API_KEY}`, 'content-type': 'application/json' },
-    body: JSON.stringify({ model: 'deepseek-flash', max_tokens: 6000, messages: [{ role: 'system', content: PROMPT }, { role: 'user', content }] }),
+    body: JSON.stringify({ model: 'deepseek-flash', max_tokens: 20000, messages: [{ role: 'system', content: PROMPT }, { role: 'user', content }] }),
   });
   if (!r.ok) throw new Error(`KI nicht erreichbar (${r.status})`);
-  return (await r.json()).choices?.[0]?.message?.content?.trim() || 'Keine Erklärung erhalten.';
+  const c = (await r.json()).choices?.[0];
+  const text = c?.message?.content?.trim();
+  if (text) return text;
+  // thinking can use up the whole budget before any answer is written
+  throw new Error(c?.finish_reason === 'length' ? 'Die KI hat zu lange nachgedacht. Versuch es noch einmal.' : 'Die KI hat keine Erklärung geschickt. Versuch es noch einmal.');
 }
 const json = (data, status = 200) => Response.json(data, { status, headers: { 'cache-control': 'no-store' } });
 
@@ -121,7 +134,7 @@ export default {
         if (!env.DEEPSEEK_API_KEY) return json({ error: 'Die KI-Erklärung ist noch nicht eingerichtet.' }, 503);
         const { ticket, image } = await req.json();
         const t = await open(env, ticket);
-        return json({ text: await explain(env, t.q, image) });
+        return json({ text: await explain(env, t.q, t.f, image) });
       }
       if (url.pathname === '/api/page' && req.method === 'GET') {
         const cookies = await open(env, req.headers.get('x-session'));
