@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>MathePeace: Mathe-Löser für Schüler, per Screenshot</title>
-<meta name="description" content="Browser-Erweiterung in Entwicklung: liest eine Mathe-Aufgabe aus einem Bildschirmausschnitt und zeigt Ergebnis und Rechenweg. Source-available unter FSL.">
+<title>MathePeace: Mathe-Löser für Schüler, mit Rechenweg</title>
+<meta name="description" content="Inoffizielle Oberfläche für Mathebattle in Entwicklung: lädt deine Aufgaben und zeigt zu jeder den Rechenweg einer KI. Source-available unter FSL.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="MathePeace: Mathe-Löser für Schüler">
-<meta property="og:description" content="Aufgabe ausschneiden, Rechenweg lesen. Ein Source-available-Projekt in Entwicklung.">
+<meta property="og:description" content="Deine Mathebattle-Aufgaben mit Rechenweg. Ein inoffizielles Source-available-Projekt in Entwicklung.">
 <meta property="og:image" content="https://mathepeace.eierman.cc/share.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
@@ -94,13 +94,13 @@
     <a class="nav__logo" href="#top"><span class="mark" data-mark="arc" aria-hidden="true"></span>MathePeace</a>
     <nav class="nav__links" aria-label="Hauptmenü">
       <div class="nav__item">
-        <a class="nav__link" href="#erweiterung">Erweiterung <svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+        <a class="nav__link" href="#erweiterung">Oberfläche <svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
         <div class="nav__menu">
           <div class="wrap grid">
             <div class="menu-col span-3">
-              <p class="t-label">Erweiterung</p>
+              <p class="t-label">Oberfläche</p>
               <a href="#erweiterung">Aufgabenliste<span>Jede Aufgabe mit Status</span></a>
-              <a href="#ablauf">Ablauf<span>Vom Ausschnitt zum Ergebnis</span></a>
+              <a href="#ablauf">Ablauf<span>Vom Login zum Ergebnis</span></a>
             </div>
             <div class="menu-col span-3">
               <p class="t-label">Projekt</p>
@@ -115,9 +115,9 @@
                     <div class="ui-checks__bar"><i data-checks-bar style="--k:0.25"></i></div>
                     <ul class="ui-checks__list">
                       <li class="ui-check is-done"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label">Projektseite online</span></li>
-                      <li class="ui-check"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label">Worker mit DeepSeek</span></li>
-                      <li class="ui-check"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label">Test mit 30 Aufgaben</span></li>
-                      <li class="ui-check"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label">Browser-Erweiterung</span></li>
+                      <li class="ui-check"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label">Login über den Worker</span></li>
+                      <li class="ui-check"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label">Aufgabenliste</span></li>
+                      <li class="ui-check"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label">Abgabe, danach KI</span></li>
                     </ul>
                   </div>
                 </div></div>
@@ -146,8 +146,8 @@
     <div class="wrap"><div class="hero-text grid hero__grid">
       <div class="hero__text span-5">
         <p class="hero__kicker"><span class="dot" aria-hidden="true"></span>In Entwicklung, Stand Dezember 2026</p>
-        <h1 id="hero-h">Mathe-Löser für Schüler, per Screenshot</h1>
-        <p class="hero__lead">MathePeace schneidet die Aufgabe aus deinem Bildschirm aus, lässt sie von einer KI rechnen und zeigt jeden Schritt bis zum Ergebnis. Source-available unter FSL.</p>
+        <h1 id="hero-h">Mathe-Löser für Schüler, mit Rechenweg</h1>
+        <p class="hero__lead">MathePeace ist eine inoffizielle Oberfläche für Mathebattle. Du loggst dich mit deinem Konto ein, siehst deine Aufgaben und zu jeder den Rechenweg einer KI. Source-available unter FSL.</p>
         <div class="btn-row"><a class="btn btn--primary" href="https://github.com/eierman324/MathePeace">Code auf GitHub ansehen<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a><a class="btn btn--secondary" href="#ablauf">Ablauf ansehen</a></div>
       </div>
       <div class="hero__media span-6 start-7" data-fx="grain-gradient" data-fx-seed="7" role="img" aria-label="MathePeace zeigt den Lösungsweg einer linearen Gleichung mit Probe">
@@ -169,8 +169,8 @@
           </div>
         </div></div>
         <div class="ly-float">
-          <div class="ly-float__row"><span class="ly-live">Ausschnitt</span><span>640 × 280 px</span></div>
-          <div class="ly-float__title">Gesendet ohne Name und Klasse</div>
+          <div class="ly-float__row"><span class="ly-live">Aufgabe 4c</span><span>automatisch geladen</span></div>
+          <div class="ly-float__title">An die KI nur ohne Namen</div>
         </div>
       </div>
     </div></div>
@@ -179,10 +179,10 @@
   <section class="section" id="erweiterung" aria-labelledby="erweiterung-h">
     <div class="wrap">
       <div class="grid grid--top">
-        <h2 class="span-5" id="erweiterung-h">Aufgabenliste und Lösungsweg in einem Fenster</h2>
-        <p class="span-6 start-7">Links stehen die Aufgaben, die du ausgeschnitten hast, mit ihrem Stand. Rechts steht der Rechenweg der offenen Aufgabe, jeder Schritt einzeln und am Ende die Probe. <a class="link" href="#ablauf">Ablauf ansehen</a></p>
+        <h2 class="span-5" id="erweiterung-h">Aufgabenliste und Lösungsweg auf einer Seite</h2>
+        <p class="span-6 start-7">Links stehen deine Aufgaben aus Mathebattle mit ihrem Stand. Rechts steht der Rechenweg der offenen Aufgabe, jeder Schritt einzeln und am Ende die Probe. <a class="link" href="#ablauf">Ablauf ansehen</a></p>
       </div>
-      <div class="ui app fill" role="img" aria-label="Das Fenster von MathePeace: links zehn Aufgaben mit Status, rechts der Lösungsweg einer quadratischen Gleichung" data-ui-pause-host>
+      <div class="ui app fill" role="img" aria-label="Die Oberfläche von MathePeace: links zehn Aufgaben mit Status, rechts der Lösungsweg einer quadratischen Gleichung" data-ui-pause-host>
         <div class="app__pane app__pane--list" aria-hidden="true">
           <div class="ui ui-panel ui-win" data-ui="window" data-open="Neu" data-work="Rechnet" data-done="Gelöst">
             <div class="ui-win__bar">
@@ -252,12 +252,12 @@
         <h2 id="ablauf-h">Eine Aufgabe in 3 Schritten</h2>
         <ol class="mo-pc__steps">
           <li class="mo-pc__step">
-            <h3>Aufgabe auf dem Bildschirm markieren</h3>
-            <p>Du ziehst einen Rahmen um die Aufgabe. Name, Klasse und Schule bleiben außerhalb des Ausschnitts.</p>
-            <figure class="mo-pc__visual" role="img" aria-label="Die ausgeschnittenen Aufgaben als Bilddateien">
+            <h3>Login mit deinem Mathebattle-Konto</h3>
+            <p>Deine Zugangsdaten speichert nur dein Browser. Danach lädt MathePeace deine offenen Aufgaben von selbst.</p>
+            <figure class="mo-pc__visual" role="img" aria-label="Die geladenen Aufgaben als Bilder">
               <div class="stage stage--fade-br"><div class="at-corner wide" style="--w:680px;--ax:40px;--ay:40px" aria-hidden="true">
                 <div class="ui ui-files" data-ui="files" data-reading="Lese {n} von {total}">
-                  <div class="ui-files__status"><span class="ui-dot"></span><span data-files-status>4 Ausschnitte bereit</span></div>
+                  <div class="ui-files__status"><span class="ui-dot"></span><span data-files-status>4 Aufgaben geladen</span></div>
                   <ul class="ui-files__grid">
                     <li class="ui-file is-done"><span class="ui-file__icon"><svg class="ui-file__glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.25 2.75h8L18.75 7.25v14H6.25z"/><path d="M14 2.75v4.75h4.75M9 17l2.5-3 2 2 1.5-2 2 3z"/></svg></span><span class="ui-file__name">aufgabe-4c.png</span><span class="ui-file__kind">640 × 280 px</span><span class="ui-file__bar"><i></i></span><span class="ui-file__check"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4.5 8.2 2.3 2.3 4.7-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></li>
                     <li class="ui-file is-done"><span class="ui-file__icon"><svg class="ui-file__glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.25 2.75h8L18.75 7.25v14H6.25z"/><path d="M14 2.75v4.75h4.75M9 17l2.5-3 2 2 1.5-2 2 3z"/></svg></span><span class="ui-file__name">aufgabe-4d.png</span><span class="ui-file__kind">612 × 240 px</span><span class="ui-file__bar"><i></i></span><span class="ui-file__check"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4.5 8.2 2.3 2.3 4.7-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></li>
@@ -269,15 +269,15 @@
             </figure>
           </li>
           <li class="mo-pc__step">
-            <h3>Nur der Ausschnitt geht an den Server</h3>
-            <p>Ein Cloudflare Worker schickt das Bild an DeepSeek. Dein Browser spricht nie direkt mit dem Modell.</p>
-            <figure class="mo-pc__visual" role="img" aria-label="Die Prüfliste einer Anfrage: Ausschnitt, keine Namen, gesendet">
+            <h3>Die KI rechnet den Lösungsweg</h3>
+            <p>Ein Cloudflare Worker schickt nur das Bild der Aufgabe an DeepSeek, ohne Namen und ohne Konto.</p>
+            <figure class="mo-pc__visual" role="img" aria-label="Die Prüfliste einer Anfrage: Aufgabe geladen, keine Namen, gesendet">
               <div class="stage"><div class="at-rise fit" style="--fit-max:340px;--ay:40px" aria-hidden="true">
                 <div class="ui ui-panel ui-checks" data-ui="checklist">
                   <div class="ui-checks__head"><div class="ui-title">Anfrage für Aufgabe 4c</div><span class="ui-spacer"></span><div class="ui-meta" data-checks-count>3 von 4</div></div>
                   <div class="ui-checks__bar"><i data-checks-bar style="--k:0.75"></i></div>
                   <ul class="ui-checks__list">
-                    <li class="ui-check is-done"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label">Ausschnitt 640 × 280 px</span></li>
+                    <li class="ui-check is-done"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label">Aufgabe 4c geladen</span></li>
                     <li class="ui-check is-done"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label">Kein Name im Bild</span></li>
                     <li class="ui-check is-done"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label">An DeepSeek gesendet</span></li>
                     <li class="ui-check"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label">Lösungsweg empfangen</span></li>
@@ -287,8 +287,8 @@
             </figure>
           </li>
           <li class="mo-pc__step">
-            <h3>Lösungsweg lesen und selbst eintragen</h3>
-            <p>Du siehst jeden Rechenschritt und die Probe. Die Antwort trägst du selbst in die Plattform ein.</p>
+            <h3>Antwort selbst eintragen und abgeben</h3>
+            <p>Du siehst jeden Rechenschritt und die Probe. Die Antwort tippst du selbst ein und gibst sie mit einem Klick ab.</p>
             <figure class="mo-pc__visual" role="img" aria-label="Meldungen von MathePeace: Aufgabe 4c gelöst">
               <div class="stage stage--fade-b"><div class="at-rise fit" style="--fit-max:380px;--ay:40px" aria-hidden="true">
                 <div class="ui ui-notify" data-ui="notify">
@@ -311,17 +311,17 @@
     <div class="wrap">
       <div class="grid grid--top">
         <div class="span-5 stack-6">
-          <h2 id="datenschutz-h">Nur die Aufgabe verlässt deinen Browser</h2>
-          <p class="t-lead">MathePeace schickt den zugeschnittenen Ausschnitt an einen eigenen Worker und erst von dort an das Modell. Konten und Nutzer-IDs gibt es nicht.</p>
+          <h2 id="datenschutz-h">Datenschutz bei Login und KI</h2>
+          <p class="t-lead">Deine Zugangsdaten speichert nur dein Browser. Beim Login gehen sie über unseren Worker an Mathebattle, gespeichert werden sie dort nicht. Die KI sieht nur die Aufgabe.</p>
           <ul class="stack-4">
-            <li>Kein Name und keine Klasse im Bild</li>
-            <li>Deine IP-Adresse sieht nur der Worker</li>
-            <li>Der API-Schlüssel bleibt auf dem Server</li>
+            <li>Passwort nur im Speicher deines Browsers</li>
+            <li>Kein Log mit Zugangsdaten im Worker</li>
+            <li>An DeepSeek kein Name und kein Konto</li>
           </ul>
           <p><a class="link" href="https://github.com/eierman324/MathePeace">Quellcode prüfen</a></p>
         </div>
         <div class="frame frame--split span-6 start-7" data-visual>
-          <div class="dg" data-diagram><script type="application/json">{"layout":"lanes","alt":"Der Ausschnitt geht an den Cloudflare Worker. Der schickt ihn an DeepSeek, gibt den Lösungsweg an dich zurück und behält den Schlüssel.","input":{"label":"Ausschnitt","icon":"ui:image","sub":"640 × 280 px","cap":false},"core":{"label":"Worker","icon":"cloudflare"},"lanes":[{"label":"DeepSeek","icon":"deepseek","done":true,"sub":"rechnet die Aufgabe","cap":false},{"label":"Lösungsweg","icon":"ui:check","done":true,"sub":"zurück an dich","cap":false},{"label":"Schlüssel","icon":"ui:lock","done":true,"sub":"bleibt im Worker","cap":false}]}</script></div>
+          <div class="dg" data-diagram><script type="application/json">{"layout":"lanes","alt":"Dein Browser spricht mit dem Cloudflare Worker. Der loggt dich bei Mathebattle ein, schickt nur die Aufgabe an DeepSeek und behält den Schlüssel.","input":{"label":"Dein Browser","icon":"ui:globe","sub":"speichert die Zugangsdaten","cap":false},"core":{"label":"Worker","icon":"cloudflare"},"lanes":[{"label":"DeepSeek","icon":"deepseek","done":true,"sub":"rechnet die Aufgabe","cap":false},{"label":"Mathebattle","icon":"ui:log-in","done":true,"sub":"Login und Aufgaben","cap":false},{"label":"Schlüssel","icon":"ui:lock","done":true,"sub":"bleibt im Worker","cap":false}]}</script></div>
         </div>
       </div>
     </div>
@@ -334,16 +334,16 @@
           <h2 id="fragen-h">Fragen zum Projekt</h2>
           <p class="muted">Was fehlt, kannst du als Issue im Repository fragen.</p>
           <p><a class="link" href="https://github.com/eierman324/MathePeace/issues">Issue auf GitHub öffnen</a></p>
-          <div class="frame frame--lit roadmap" role="img" aria-label="Fahrplan von MathePeace: Projektseite online, als Nächstes Worker mit DeepSeek, Test mit 30 Aufgaben und die Browser-Erweiterung">
+          <div class="frame frame--lit roadmap" role="img" aria-label="Fahrplan von MathePeace: Projektseite online, als Nächstes Login über den Worker, Aufgabenliste, Abgabe und danach der Rechenweg mit KI">
             <div class="stage stage--fade-b"><div class="at-rise fit" style="--fit-max:340px;--ay:32px" aria-hidden="true">
               <div class="ui ui-panel ui-checks" data-ui="checklist">
                 <div class="ui-checks__head"><div class="ui-title">Fahrplan</div><span class="ui-spacer"></span><div class="ui-meta" data-checks-count>1 von 4</div></div>
                 <div class="ui-checks__bar"><i data-checks-bar style="--k:0.25"></i></div>
                 <ul class="ui-checks__list">
                   <li class="ui-check is-done"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label">Projektseite online</span></li>
-                  <li class="ui-check"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label">Worker mit DeepSeek</span></li>
-                  <li class="ui-check"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label">Test mit 30 Aufgaben</span></li>
-                  <li class="ui-check"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label">Browser-Erweiterung</span></li>
+                  <li class="ui-check"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label">Login über den Worker</span></li>
+                  <li class="ui-check"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label">Aufgabenliste</span></li>
+                  <li class="ui-check"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label">Abgabe, danach KI</span></li>
                 </ul>
               </div>
             </div></div>
@@ -351,9 +351,9 @@
         </div>
         <div class="faq span-6 start-7">
           <div class="faq__item"><h3>Gehört MathePeace zu Mathebattle?</h3><p>Nein. MathePeace ist ein inoffizielles Schülerprojekt und nicht mit Mathebattle oder dessen Betreiber verbunden.</p></div>
-          <div class="faq__item"><h3>Kann ich es schon benutzen?</h3><p>Noch nicht. Als Nächstes kommt der Worker mit DeepSeek, danach die Browser-Erweiterung. Den Stand zeigt das Repository.</p></div>
-          <div class="faq__item"><h3>Trägt MathePeace die Antwort selbst ein?</h3><p>Nein. Es zeigt Ergebnis und Rechenweg, eintragen und abschicken tust du selbst.</p></div>
-          <div class="faq__item"><h3>Welches Modell rechnet?</h3><p>Zuerst DeepSeek, weil es Bilder liest und vor der Antwort mitdenkt. Andere Modelle mit diesen Fähigkeiten lassen sich später einsetzen.</p></div>
+          <div class="faq__item"><h3>Kann ich es schon benutzen?</h3><p>Noch nicht. Zuerst kommen Login, Aufgabenliste und Abgabe. Der Rechenweg mit KI folgt danach. Den Stand zeigt das Repository.</p></div>
+          <div class="faq__item"><h3>Gibt MathePeace Antworten automatisch ab?</h3><p>Nein. Du tippst die Antwort selbst ein und gibst sie mit einem Klick ab.</p></div>
+          <div class="faq__item"><h3>Wo landet mein Passwort?</h3><p>Gespeichert nur in deinem Browser. Beim Login reicht der Worker es an Mathebattle weiter, ohne es zu speichern oder zu loggen.</p></div>
           <div class="faq__item"><h3>Darf ich mitmachen?</h3><p>Ja. Der Code steht unter FSL, Issues und Pull Requests sind willkommen.</p></div>
         </div>
       </div>
@@ -374,9 +374,9 @@
       <div class="grid">
         <div class="span-6 stack-4">
           <a class="nav__logo" href="#top"><span class="mark" data-mark="arc" aria-hidden="true"></span>MathePeace</a>
-          <p class="footer__lede">Inoffizielles Schülerprojekt, nicht verbunden mit Mathebattle.</p>
+          <p class="footer__lede">Inoffizielles Schülerprojekt, nicht verbunden mit Mathebattle oder dessen Betreiber.</p>
         </div>
-        <div class="span-2 footer__col"><h3>Erweiterung</h3><ul><li><a href="#erweiterung">Aufgabenliste</a></li><li><a href="#ablauf">Ablauf</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Oberfläche</h3><ul><li><a href="#erweiterung">Aufgabenliste</a></li><li><a href="#ablauf">Ablauf</a></li></ul></div>
         <div class="span-2 footer__col"><h3>Projekt</h3><ul><li><a href="#datenschutz">Datenschutz</a></li><li><a href="#fragen">Fragen</a></li></ul></div>
         <div class="span-2 footer__col"><h3>Code</h3><ul><li><a href="https://github.com/eierman324/MathePeace">Repository</a></li><li><a href="https://github.com/eierman324/MathePeace/issues">Issues</a></li></ul></div>
       </div>
