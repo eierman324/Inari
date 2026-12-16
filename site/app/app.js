@@ -167,6 +167,9 @@ function fit(frame) {
   if (!size || !box) return;
   const s = Math.min(box.clientWidth / size.w, box.clientHeight / size.h);
   Object.assign(frame.style, { width: `${size.w}px`, height: `${size.h}px`, transform: `scale(${s})`, left: `${(box.clientWidth - size.w * s) / 2}px`, top: `${(box.clientHeight - size.h * s) / 2}px`, opacity: 1 });
+  // the zoom button sits on the drawing's corner, not on the corner of the (larger) box
+  const zoomBtn = box.parentElement?.querySelector('.figure__zoom');
+  if (zoomBtn) Object.assign(zoomBtn.style, { left: `${(box.clientWidth + size.w * s) / 2 - 48}px`, top: `${(box.clientHeight + size.h * s) / 2 - 48}px`, right: 'auto', bottom: 'auto' });
 }
 const fitObserver = new ResizeObserver(entries => entries.forEach(e => e.target.querySelector('iframe') && fit(e.target.querySelector('iframe'))));
 function figure(figHtml) {
@@ -353,7 +356,7 @@ async function playView(battle, type) {
   taskView(task, { label: 'Battle', backTo: `#/battle/${battle}`, stats, again: route });
 }
 
-const statsBar = st => st && h('div', { class: 'stats' },
+const statsBar = st => st && h('div', { class: 'tstats' },
   h('span', {}, 'Punkte ', h('b', {}, String(st.points))),
   h('span', { class: 'ok' }, 'richtig ', h('b', {}, String(st.right))),
   h('span', { class: 'bad' }, 'falsch ', h('b', {}, String(st.wrong))));
