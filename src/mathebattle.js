@@ -70,7 +70,13 @@ export function parseBattle(html) {
   const answers = {};
   for (const m of html.matchAll(/<p>([^<]+)<\/p>\s*<p class='answer'>\s*([\s\S]*?)\s*<\/p>/g)) answers[unescape(m[1])] = unescape(m[2]);
   const types = [...html.matchAll(/name="content_type" value="(\d+)"[\s\S]*?<span[^>]*>\s*([\s\S]*?)\s*<\/span>[\s\S]*?richtig: (\d+)[\s\S]*?Ziel: (\d+)[\s\S]*?fehlend: (\d+)/g)]
-    .map(m => ({ id: Number(m[1]), name: unescape(m[2]), correct: Number(m[3]), goal: Number(m[4]), missing: Number(m[5]) }));
+    .map(m => ({
+      id: Number(m[1]),
+      // the name may carry an icon: no_p16 = "not counted, goal already met while other types still miss answers"
+      name: unescape(m[2].replace(/<[^>]*>/g, ' ')),
+      counted: !m[2].includes('no_p16'),
+      correct: Number(m[3]), goal: Number(m[4]), missing: Number(m[5]),
+    }));
   return {
     title,
     penalty: answers['Abzug bei falschem Ergebnis?'] ?? null,
@@ -92,5 +98,44 @@ export function parseTask(html) {
   const fields = form ? [...form[0].matchAll(/<input[^>]*>/g)]
     .map(m => ({ name: attr(m[0], 'name'), type: attr(m[0], 'type') ?? 'text' }))
     .filter(f => f.name && f.name !== '_csrfToken' && f.type !== 'submit') : [];
-  return { type, questionHtml: q ? q[1].trim() : null, answer: form ? { action: attr(form[1], 'action'), fields } : null };
+  let question = q ? q[1] : null;
+  const figures = [];
+  if (question) {
+    // Diagrams are <canvas> elements drawn by an inline script. We never run that script:
+    // its drawing calls are read as data and replayed by the app.
+    for (const c of question.matchAll(/<canvas[^>]*>/g)) {
+      const w = Number(attr(c[0], 'width')) || 400, h = Number(attr(c[0], 'height')) || 300;
+      const script = question.slice(c.index).match(/<script[^>]*>([\s\S]*?)<\/script>/)?.[1] ?? '';
+      figures.push({ w, h, ops: parseCanvasOps(script) });
+    }
+    question = question.replace(/<div[^>]*>\s*<canvas[\s\S]*?<\/canvas>\s*<\/div>/g, '').replace(/<canvas[\s\S]*?<\/canvas>/g, '').replace(/<script[\s\S]*?<\/script>/g, '').trim();
+  }
+  return { type, questionHtml: question, figures, answer: form ? { action: attr(form[1], 'action'), fields } : null };
+}
+
+const CANVAS_CALLS = new Set(['beginPath', 'closePath', 'moveTo', 'lineTo', 'stroke', 'fill', 'arc', 'rect', 'fillRect', 'strokeRect', 'fillText', 'strokeText', 'save', 'restore', 'translate', 'rotate', 'scale', 'setLineDash', 'quadraticCurveTo', 'bezierCurveTo', 'ellipse']);
+const CANVAS_PROPS = new Set(['strokeStyle', 'fillStyle', 'lineWidth', 'font', 'textAlign', 'textBaseline', 'lineCap', 'lineJoin', 'globalAlpha']);
+
+// "ctx.lineTo(4,5);" / 'ctx.font = "13px Arial";' -> [{ call: 'lineTo', args: [4, 5] }, { set: 'font', value: '13px Arial' }]
+// Only listed names and literal numbers, strings, number arrays and booleans get through.
+export function parseCanvasOps(script) {
+  const lit = v => {
+    v = v.trim();
+    if (/^-?[\d.]+(e-?\d+)?$/i.test(v)) return Number(v);
+    if (/^(true|false)$/.test(v)) return v === 'true';
+    if (/^"[^"\\]*"$|^'[^'\\]*'$/.test(v)) return v.slice(1, -1);
+    if (/^\[[\d.,\s-]*\]$/.test(v)) return v.slice(1, -1).split(',').filter(x => x.trim()).map(Number);
+    if (/^Math\.PI(\s*\*\s*[\d.]+)?$/.test(v)) return Math.PI * Number(v.split('*')[1] ?? 1);
+    throw new Error('literal');
+  };
+  const ops = [];
+  for (const m of script.matchAll(/ctx\.(\w+)\s*(?:\(([^;]*)\)|=\s*([^;]*))\s*;/g)) {
+    try {
+      if (m[2] !== undefined && CANVAS_CALLS.has(m[1])) {
+        const args = m[1] === 'setLineDash' ? [lit(m[2])] : m[2].trim() ? m[2].match(/"[^"]*"|'[^']*'|[^,]+/g).map(lit) : [];
+        ops.push({ call: m[1], args });
+      } else if (m[3] !== undefined && CANVAS_PROPS.has(m[1])) ops.push({ set: m[1], value: lit(m[3]) });
+    } catch { /* skip anything that is not a plain literal */ }
+  }
+  return ops;
 }
