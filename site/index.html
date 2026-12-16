@@ -1,0 +1,401 @@
+<!doctype html>
+<html lang="de" data-type="software" data-radius="round" data-ground="sand" data-buttons="tonal" data-motion>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MathePeace: Mathe-Löser für Schüler, per Screenshot</title>
+<meta name="description" content="Browser-Erweiterung in Entwicklung: liest eine Mathe-Aufgabe aus einem Bildschirmausschnitt und zeigt Ergebnis und Rechenweg. Source-available unter FSL.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="MathePeace: Mathe-Löser für Schüler">
+<meta property="og:description" content="Aufgabe ausschneiden, Rechenweg lesen. Ein Source-available-Projekt in Entwicklung.">
+<meta property="og:image" content="https://mathepeace.eierman.cc/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#111111">
+<link rel="canonical" href="https://mathepeace.eierman.cc/">
+<meta name="site-kind" content="software">
+<meta name="page-type" content="software">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Reddit+Sans:wght@400..700&family=JetBrains+Mono:wght@400..500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/system.css">
+<link rel="stylesheet" href="assets/ui/cards.css">
+<link rel="stylesheet" href="assets/motion/motion.css">
+<link rel="stylesheet" href="assets/backgrounds/backgrounds.css">
+<link rel="stylesheet" href="assets/layout/layout.css">
+<link rel="stylesheet" href="assets/icons/icon.css">
+<style>
+:root {
+  --p-bg: #111111; --p-surface: #1c1c1c; --p-ink: #f2f2f2; --p-muted: #8f8f8f;
+  --p-accent: #a08672; --p-accent-ink: #111111; --p-action: #a08672; --p-action-ink: #111111;
+  --p-inv-bg: #f2f2f2; --p-inv-surface: #e0e0e0; --p-inv-ink: #111111; --p-inv-muted: #5c5c5c;
+  --p-inv-accent: #a08672; --p-inv-accent-ink: #111111; --p-inv-action: #a08672; --p-inv-action-ink: #111111;
+  --font-display: "Reddit Sans", system-ui, sans-serif;
+  --font-text: "Reddit Sans", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --display-weight: 500;
+  --display-tracking: -0.03em;
+  --display-tracking-xl: -0.04em;
+}
+</style>
+<link rel="stylesheet" href="assets/ui/base.css">
+<link rel="stylesheet" href="assets/ui/window/fragment.css">
+<link rel="stylesheet" href="assets/ui/doc/fragment.css">
+<link rel="stylesheet" href="assets/ui/checklist/fragment.css">
+<link rel="stylesheet" href="assets/ui/files/fragment.css">
+<link rel="stylesheet" href="assets/ui/notify/fragment.css">
+<link rel="stylesheet" href="assets/diagrams/diagram.css">
+<script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
+<script src="assets/backgrounds/backgrounds.js"></script>
+<script>document.documentElement.classList.add('mo-js');setTimeout(()=>document.documentElement.classList.add('mo-safe'),2500)</script>
+<link rel="modulepreload" href="assets/moments/moments.js">
+<link rel="modulepreload" href="assets/moments/lib.js">
+<link rel="modulepreload" href="assets/moments/pinned-chapters/moment.js">
+<style>
+  /* app-frame (sections-library.md, app-frame) */
+  .app.ui { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); margin-top: var(--s-7); background: var(--u-bg); border: 1px solid var(--u-border); border-radius: var(--u-r); box-shadow: var(--u-shadow); }
+  .app > .app__pane { position: relative; min-width: 0; min-height: 0; overflow: hidden; }
+  .app > .app__pane + .app__pane { border-left: 1px solid var(--u-line); }
+  .app > .app__pane > .ui-panel { width: 100%; border: 0; border-radius: 0; box-shadow: none; }
+  .app > .app__pane::after { content: ""; position: absolute; inset: auto 0 0 0; height: 64px; background: linear-gradient(transparent, var(--u-bg)); pointer-events: none; }
+  .app .ui-doc { max-width: none; }
+  @media (min-width: 1024px) and (max-width: 1279px) { .app.ui { grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); } }
+  @media (max-width: 1023px) {
+    .app.ui { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+    .app > .app__pane--list { max-height: 252px; }
+    .app > .app__pane--list::after { display: none; }
+    .app .ui-win__side { display: none; }
+    .app .ui-win__body { grid-template-columns: minmax(0, 1fr); }
+    .app > .app__pane + .app__pane { border-left: 0; border-top: 1px solid var(--u-line); }
+  }
+  @media (max-width: 639px) {
+    .app.ui { grid-template-rows: minmax(0, 1fr); }
+    .app > .app__pane--list { display: none; }
+    .app > .app__pane + .app__pane { border-top: 0; }
+  }
+  /* the menu card's panel */
+  .nav__menu .menu-card .panel { --p-h: 160px; }
+  #ablauf .mo-pc__visual .stage { overflow: clip; }
+  @media (max-width: 400px) { .closing__cta .btn--xl { padding-inline: 24px; font-size: 16px; } }
+  @media (max-width: 639px) { #datenschutz .frame--split { height: 280px; } }
+  #fragen .roadmap { height: 240px; margin-top: var(--s-5); }
+  @media (max-width: 639px) { #fragen .roadmap { height: 400px; } #fragen .faq__item { padding-bottom: 64px; } }
+</style>
+</head>
+<body>
+<!-- type: software (site-kind software)
+     deal: hero split, nav nav-mega, close close-type, footer footer-statement, rhythm dark-band, buttons tonal, mark arc,
+           palette lunar-grey-bronze, type reddit (outfit failed hero-lines at 45 characters), ground sand, effect grain-gradient (hero frame)
+     moments: pinned-chapters in #ablauf -->
+
+<header class="nav">
+  <div class="wrap nav__bar">
+    <a class="skip-link" href="#top">Zum Inhalt</a>
+    <a class="nav__logo" href="#top"><span class="mark" data-mark="arc" aria-hidden="true"></span>MathePeace</a>
+    <nav class="nav__links" aria-label="Hauptmenü">
+      <div class="nav__item">
+        <a class="nav__link" href="#erweiterung">Erweiterung <svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+        <div class="nav__menu">
+          <div class="wrap grid">
+            <div class="menu-col span-3">
+              <p class="t-label">Erweiterung</p>
+              <a href="#erweiterung">Aufgabenliste<span>Jede Aufgabe mit Status</span></a>
+              <a href="#ablauf">Ablauf<span>Vom Ausschnitt zum Ergebnis</span></a>
+            </div>
+            <div class="menu-col span-3">
+              <p class="t-label">Projekt</p>
+              <a href="#datenschutz">Datenschutz<span>Was den Browser verlässt</span></a>
+              <a href="#fragen">Fragen<span>Stand, Modell, Mitmachen</span></a>
+            </div>
+            <a class="menu-card span-3 start-10" href="#fragen">
+              <div class="panel">
+                <div class="stage stage--fade-b"><div class="at-rise fit" style="--fit-max:340px;--ax:24px;--ay:24px">
+                  <div class="ui ui-panel ui-checks" data-ui="checklist">
+                    <div class="ui-checks__head"><div class="ui-title">Fahrplan</div><span class="ui-spacer"></span><div class="ui-meta" data-checks-count>1 von 4</div></div>
+                    <div class="ui-checks__bar"><i data-checks-bar style="--k:0.25"></i></div>
+                    <ul class="ui-checks__list">
+                      <li class="ui-check is-done"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label">Projektseite online</span></li>
+                      <li class="ui-check"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label">Worker mit DeepSeek</span></li>
+                      <li class="ui-check"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label">Test mit 30 Aufgaben</span></li>
+                      <li class="ui-check"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label">Browser-Erweiterung</span></li>
+                    </ul>
+                  </div>
+                </div></div>
+              </div>
+              <span class="t-card">Fahrplan</span>
+              <span class="t-small muted">Was als Nächstes kommt</span>
+            </a>
+          </div>
+        </div>
+      </div>
+      <div class="nav__item"><a class="nav__link" href="#ablauf">Ablauf</a></div>
+      <div class="nav__item"><a class="nav__link" href="#datenschutz">Datenschutz</a></div>
+      <div class="nav__item"><a class="nav__link" href="#fragen">Fragen</a></div>
+    </nav>
+    <div class="nav__actions">
+      <a class="btn btn--primary" href="https://github.com/eierman324/MathePeace">Code auf GitHub ansehen</a>
+    </div>
+    <button class="nav__toggle" type="button" aria-expanded="false" aria-label="Menü">
+      <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 5h14M2 13h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+    </button>
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero hero--split" data-enter aria-labelledby="hero-h">
+    <div class="wrap"><div class="hero-text grid hero__grid">
+      <div class="hero__text span-5">
+        <p class="hero__kicker"><span class="dot" aria-hidden="true"></span>In Entwicklung, Stand Dezember 2026</p>
+        <h1 id="hero-h">Mathe-Löser für Schüler, per Screenshot</h1>
+        <p class="hero__lead">MathePeace schneidet die Aufgabe aus deinem Bildschirm aus, lässt sie von einer KI rechnen und zeigt jeden Schritt bis zum Ergebnis. Source-available unter FSL.</p>
+        <div class="btn-row"><a class="btn btn--primary" href="https://github.com/eierman324/MathePeace">Code auf GitHub ansehen<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a><a class="btn btn--secondary" href="#ablauf">Ablauf ansehen</a></div>
+      </div>
+      <div class="hero__media span-6 start-7" data-fx="grain-gradient" data-fx-seed="7" role="img" aria-label="MathePeace zeigt den Lösungsweg einer linearen Gleichung mit Probe">
+        <div class="stage stage--fade-b"><div class="at-corner to-edge" style="--ax:48px;--ay:56px" aria-hidden="true">
+          <div class="ui ui-doc" data-ui="doc">
+            <article class="ui-doc__page">
+              <div class="ui-doc__label">Aufgabe 4c, lineare Gleichungen</div>
+              <div class="ui-doc__title">Löse nach x auf: 3(x − 2) = 2x + 7</div>
+              <div class="ui-doc__text">Klammer ausmultiplizieren: <mark class="ui-doc__mark is-on">3x − 6 = 2x + 7</mark></div>
+              <div class="ui-doc__text">Auf beiden Seiten 2x abziehen: x − 6 = 7</div>
+              <div class="ui-doc__text">Auf beiden Seiten 6 addieren: <mark class="ui-doc__mark" data-kind="Ergebnis" data-msg="x = 13, die Probe stimmt." data-where="Probe in Schritt 4">x = 13</mark></div>
+              <div class="ui-doc__text">Probe: 3 · (13 − 2) = 33 und 2 · 13 + 7 = 33.</div>
+            </article>
+            <aside class="ui-doc__note ui-panel is-on" aria-live="polite">
+              <div class="ui-doc__kind"><span class="ui-doc__dot"></span><span data-doc-kind>Schritt 1</span></div>
+              <div class="ui-doc__msg" data-doc-msg>Jede Zahl in der Klammer wird mit 3 multipliziert.</div>
+              <div class="ui-doc__where" data-doc-where>Distributivgesetz</div>
+            </aside>
+          </div>
+        </div></div>
+        <div class="ly-float">
+          <div class="ly-float__row"><span class="ly-live">Ausschnitt</span><span>640 × 280 px</span></div>
+          <div class="ly-float__title">Gesendet ohne Name und Klasse</div>
+        </div>
+      </div>
+    </div></div>
+  </section>
+
+  <section class="section" id="erweiterung" aria-labelledby="erweiterung-h">
+    <div class="wrap">
+      <div class="grid grid--top">
+        <h2 class="span-5" id="erweiterung-h">Aufgabenliste und Lösungsweg in einem Fenster</h2>
+        <p class="span-6 start-7">Links stehen die Aufgaben, die du ausgeschnitten hast, mit ihrem Stand. Rechts steht der Rechenweg der offenen Aufgabe, jeder Schritt einzeln und am Ende die Probe. <a class="link" href="#ablauf">Ablauf ansehen</a></p>
+      </div>
+      <div class="ui app fill" role="img" aria-label="Das Fenster von MathePeace: links zehn Aufgaben mit Status, rechts der Lösungsweg einer quadratischen Gleichung" data-ui-pause-host>
+        <div class="app__pane app__pane--list" aria-hidden="true">
+          <div class="ui ui-panel ui-win" data-ui="window" data-open="Neu" data-work="Rechnet" data-done="Gelöst">
+            <div class="ui-win__bar">
+              <span class="ui-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+              <span class="ui-win__crumb"><svg class="ui-brand" aria-hidden="true" fill="currentColor" viewBox="0 0 24 24"><path d="M2.5 21.5V12a9.5 9.5 0 0 1 19 0v9.5h-6V12a3.5 3.5 0 0 0-7 0v9.5z"/></svg>MathePeace <i>/</i> <b>Aufgaben</b></span>
+              <span class="ui-spacer"></span>
+              <span class="ui-win__search" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3 3"/></svg><span class="ui-win__ph">Suchen</span><span class="ui-kbd">/</span></span>
+            </div>
+            <div class="ui-win__body">
+              <nav class="ui-win__side" aria-hidden="true">
+                <span class="ui-win__nav is-on"><svg class="ui-icon" viewBox="0 0 16 16"><path d="M2.5 9h3l1 1.5h3l1-1.5h3"/><path d="M2.5 9 4 3.5h8L13.5 9v3.5h-11z"/></svg>Neu<em>4</em></span>
+                <span class="ui-win__nav"><svg class="ui-icon" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5"/><path d="M8 5v3l2 1.5"/></svg>Rechnet<em>0</em></span>
+                <span class="ui-win__nav"><svg class="ui-icon" viewBox="0 0 16 16"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg>Gelöst<em>6</em></span>
+                <span class="ui-win__label">Themen</span>
+                <span class="ui-win__nav"><span class="ui-win__hash">#</span>Gleichungen</span>
+                <span class="ui-win__nav"><span class="ui-win__hash">#</span>Brüche</span>
+                <span class="ui-win__nav"><span class="ui-win__hash">#</span>Geometrie</span>
+              </nav>
+              <div class="ui-win__main">
+                <div class="ui-win__cols" aria-hidden="true"><span>Aufgabe</span><span>Thema</span><span>Stand</span><span>Zeit</span></div>
+                <ul class="ui-win__rows">
+                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="1">4c</span><span class="ui-win__who">Aufgabe 4c</span><span class="ui-win__sub">Lineare Gleichung · 3(x − 2) = 2x + 7</span><span class="ui-win__st" data-st>Neu</span><span class="ui-win__age">1 Min.</span></li>
+                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="1">4d</span><span class="ui-win__who">Aufgabe 4d</span><span class="ui-win__sub">Lineare Gleichung · 5x + 3 = 2x − 9</span><span class="ui-win__st" data-st>Neu</span><span class="ui-win__age">1 Min.</span></li>
+                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="3">5a</span><span class="ui-win__who">Aufgabe 5a</span><span class="ui-win__sub">Bruch kürzen · 18/24</span><span class="ui-win__st" data-st>Neu</span><span class="ui-win__age">3 Min.</span></li>
+                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="4">5b</span><span class="ui-win__who">Aufgabe 5b</span><span class="ui-win__sub">Prozent · 15 % von 240</span><span class="ui-win__st" data-st>Neu</span><span class="ui-win__age">3 Min.</span></li>
+                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="2">3a</span><span class="ui-win__who">Aufgabe 3a</span><span class="ui-win__sub">Quadratische Gleichung · x² − 5x + 6 = 0</span><span class="ui-win__st is-done" data-st>Gelöst</span><span class="ui-win__age">12 Min.</span></li>
+                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="5">3b</span><span class="ui-win__who">Aufgabe 3b</span><span class="ui-win__sub">Pythagoras · a = 6, b = 8</span><span class="ui-win__st is-done" data-st>Gelöst</span><span class="ui-win__age">14 Min.</span></li>
+                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="3">2c</span><span class="ui-win__who">Aufgabe 2c</span><span class="ui-win__sub">Dreisatz · 4 Hefte kosten 6,20 €</span><span class="ui-win__st is-done" data-st>Gelöst</span><span class="ui-win__age">21 Min.</span></li>
+                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="4">2d</span><span class="ui-win__who">Aufgabe 2d</span><span class="ui-win__sub">Term vereinfachen · 4a − 2(a − 3)</span><span class="ui-win__st is-done" data-st>Gelöst</span><span class="ui-win__age">23 Min.</span></li>
+                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="2">1a</span><span class="ui-win__who">Aufgabe 1a</span><span class="ui-win__sub">Potenzen · 2³ · 2⁴</span><span class="ui-win__st is-done" data-st>Gelöst</span><span class="ui-win__age">40 Min.</span></li>
+                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="5">1b</span><span class="ui-win__who">Aufgabe 1b</span><span class="ui-win__sub">Wurzeln · √144 + √49</span><span class="ui-win__st is-done" data-st>Gelöst</span><span class="ui-win__age">42 Min.</span></li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="app__pane app__pane--open" data-ui-loop aria-hidden="true">
+          <div class="ui ui-doc" data-ui="doc">
+            <article class="ui-doc__page">
+              <div class="ui-doc__label">Aufgabe 3a, quadratische Gleichungen</div>
+              <div class="ui-doc__title">Bestimme alle Lösungen: x² − 5x + 6 = 0</div>
+              <div class="ui-doc__text">Gesucht sind zwei Zahlen, deren Produkt 6 und deren Summe 5 ist. Das sind 2 und 3.</div>
+              <div class="ui-doc__text">Damit lässt sich der Term in zwei Faktoren schreiben: <mark class="ui-doc__mark is-on">(x − 2)(x − 3) = 0</mark></div>
+              <div class="ui-doc__text">Ein Produkt ist genau dann null, wenn einer seiner Faktoren null ist.</div>
+              <div class="ui-doc__text">Erster Faktor: x − 2 = 0, also x = 2.</div>
+              <div class="ui-doc__text">Zweiter Faktor: x − 3 = 0, also x = 3.</div>
+              <div class="ui-doc__text">Lösungsmenge: <mark class="ui-doc__mark" data-kind="Ergebnis" data-msg="Beide Werte erfüllen die Gleichung." data-where="Probe in den letzten zwei Zeilen">L = {2; 3}</mark></div>
+              <div class="ui-doc__text">Probe mit x = 2: 4 − 10 + 6 = 0.</div>
+              <div class="ui-doc__text">Probe mit x = 3: 9 − 15 + 6 = 0.</div>
+              <div class="ui-doc__text">Gegenprobe mit der p-q-Formel: p = −5, q = 6, also x = 2,5 ± √(6,25 − 6) = 2,5 ± 0,5.</div>
+              <div class="ui-doc__text">Beide Wege führen zu x = 2 und x = 3.</div>
+            </article>
+            <aside class="ui-doc__note ui-panel is-on" aria-live="polite">
+              <div class="ui-doc__kind"><span class="ui-doc__dot"></span><span data-doc-kind>Faktorisieren</span></div>
+              <div class="ui-doc__msg" data-doc-msg>2 · 3 = 6 und 2 + 3 = 5, also passen die Faktoren.</div>
+              <div class="ui-doc__where" data-doc-where>Satz von Vieta</div>
+            </aside>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="ablauf" style="--h: 2; --hm: 1" data-moment="pinned-chapters" aria-labelledby="ablauf-h">
+    <div class="wrap mo-pc__grid">
+      <div class="mo-pc__text">
+        <h2 id="ablauf-h">Eine Aufgabe in 3 Schritten</h2>
+        <ol class="mo-pc__steps">
+          <li class="mo-pc__step">
+            <h3>Aufgabe auf dem Bildschirm markieren</h3>
+            <p>Du ziehst einen Rahmen um die Aufgabe. Name, Klasse und Schule bleiben außerhalb des Ausschnitts.</p>
+            <figure class="mo-pc__visual" role="img" aria-label="Die ausgeschnittenen Aufgaben als Bilddateien">
+              <div class="stage stage--fade-br"><div class="at-corner wide" style="--w:680px;--ax:40px;--ay:40px" aria-hidden="true">
+                <div class="ui ui-files" data-ui="files" data-reading="Lese {n} von {total}">
+                  <div class="ui-files__status"><span class="ui-dot"></span><span data-files-status>4 Ausschnitte bereit</span></div>
+                  <ul class="ui-files__grid">
+                    <li class="ui-file is-done"><span class="ui-file__icon"><svg class="ui-file__glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.25 2.75h8L18.75 7.25v14H6.25z"/><path d="M14 2.75v4.75h4.75M9 17l2.5-3 2 2 1.5-2 2 3z"/></svg></span><span class="ui-file__name">aufgabe-4c.png</span><span class="ui-file__kind">640 × 280 px</span><span class="ui-file__bar"><i></i></span><span class="ui-file__check"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4.5 8.2 2.3 2.3 4.7-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></li>
+                    <li class="ui-file is-done"><span class="ui-file__icon"><svg class="ui-file__glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.25 2.75h8L18.75 7.25v14H6.25z"/><path d="M14 2.75v4.75h4.75M9 17l2.5-3 2 2 1.5-2 2 3z"/></svg></span><span class="ui-file__name">aufgabe-4d.png</span><span class="ui-file__kind">612 × 240 px</span><span class="ui-file__bar"><i></i></span><span class="ui-file__check"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4.5 8.2 2.3 2.3 4.7-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></li>
+                    <li class="ui-file is-done"><span class="ui-file__icon"><svg class="ui-file__glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.25 2.75h8L18.75 7.25v14H6.25z"/><path d="M14 2.75v4.75h4.75M9 17l2.5-3 2 2 1.5-2 2 3z"/></svg></span><span class="ui-file__name">aufgabe-5a.png</span><span class="ui-file__kind">480 × 200 px</span><span class="ui-file__bar"><i></i></span><span class="ui-file__check"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4.5 8.2 2.3 2.3 4.7-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></li>
+                    <li class="ui-file is-done"><span class="ui-file__icon"><svg class="ui-file__glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.25 2.75h8L18.75 7.25v14H6.25z"/><path d="M14 2.75v4.75h4.75M9 17l2.5-3 2 2 1.5-2 2 3z"/></svg></span><span class="ui-file__name">aufgabe-5b.png</span><span class="ui-file__kind">520 × 220 px</span><span class="ui-file__bar"><i></i></span><span class="ui-file__check"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4.5 8.2 2.3 2.3 4.7-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></li>
+                  </ul>
+                </div>
+              </div></div>
+            </figure>
+          </li>
+          <li class="mo-pc__step">
+            <h3>Nur der Ausschnitt geht an den Server</h3>
+            <p>Ein Cloudflare Worker schickt das Bild an DeepSeek. Dein Browser spricht nie direkt mit dem Modell.</p>
+            <figure class="mo-pc__visual" role="img" aria-label="Die Prüfliste einer Anfrage: Ausschnitt, keine Namen, gesendet">
+              <div class="stage"><div class="at-rise fit" style="--fit-max:340px;--ay:40px" aria-hidden="true">
+                <div class="ui ui-panel ui-checks" data-ui="checklist">
+                  <div class="ui-checks__head"><div class="ui-title">Anfrage für Aufgabe 4c</div><span class="ui-spacer"></span><div class="ui-meta" data-checks-count>3 von 4</div></div>
+                  <div class="ui-checks__bar"><i data-checks-bar style="--k:0.75"></i></div>
+                  <ul class="ui-checks__list">
+                    <li class="ui-check is-done"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label">Ausschnitt 640 × 280 px</span></li>
+                    <li class="ui-check is-done"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label">Kein Name im Bild</span></li>
+                    <li class="ui-check is-done"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label">An DeepSeek gesendet</span></li>
+                    <li class="ui-check"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label">Lösungsweg empfangen</span></li>
+                  </ul>
+                </div>
+              </div></div>
+            </figure>
+          </li>
+          <li class="mo-pc__step">
+            <h3>Lösungsweg lesen und selbst eintragen</h3>
+            <p>Du siehst jeden Rechenschritt und die Probe. Die Antwort trägst du selbst in die Plattform ein.</p>
+            <figure class="mo-pc__visual" role="img" aria-label="Meldungen von MathePeace: Aufgabe 4c gelöst">
+              <div class="stage stage--fade-b"><div class="at-rise fit" style="--fit-max:380px;--ay:40px" aria-hidden="true">
+                <div class="ui ui-notify" data-ui="notify">
+                  <ul class="ui-notify__list" data-notify-list>
+                    <li class="ui-note"><span class="ui-agent ui-note__av" aria-hidden="true"></span><span class="ui-note__text"><span class="ui-note__title">Aufgabe 4c gelöst<time>jetzt</time></span><span class="ui-note__body">x = 13, drei Schritte und Probe</span></span><span class="ui-btn ui-btn--sm ui-note__btn">Öffnen</span></li>
+                    <li class="ui-note"><span class="ui-agent ui-note__av" aria-hidden="true"></span><span class="ui-note__text"><span class="ui-note__title">Aufgabe 3a gelöst<time>12 Min.</time></span><span class="ui-note__body">x = 2 oder x = 3</span></span></li>
+                    <li class="ui-note"><span class="ui-note__ico"><svg class="ui-icon" viewBox="0 0 16 16"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg></span><span class="ui-note__text"><span class="ui-note__title">Probe bestanden<time>12 Min.</time></span><span class="ui-note__body">Beide Lösungen eingesetzt</span></span></li>
+                  </ul>
+                </div>
+              </div></div>
+            </figure>
+          </li>
+        </ol>
+      </div>
+      <div class="mo-pc__visuals frame"></div>
+    </div>
+  </section>
+
+  <section class="section ground-inverse" id="datenschutz" aria-labelledby="datenschutz-h">
+    <div class="wrap">
+      <div class="grid grid--top">
+        <div class="span-5 stack-6">
+          <h2 id="datenschutz-h">Nur die Aufgabe verlässt deinen Browser</h2>
+          <p class="t-lead">MathePeace schickt den zugeschnittenen Ausschnitt an einen eigenen Worker und erst von dort an das Modell. Konten und Nutzer-IDs gibt es nicht.</p>
+          <ul class="stack-4">
+            <li>Kein Name und keine Klasse im Bild</li>
+            <li>Deine IP-Adresse sieht nur der Worker</li>
+            <li>Der API-Schlüssel bleibt auf dem Server</li>
+          </ul>
+          <p><a class="link" href="https://github.com/eierman324/MathePeace">Quellcode prüfen</a></p>
+        </div>
+        <div class="frame frame--split span-6 start-7" data-visual>
+          <div class="dg" data-diagram><script type="application/json">{"layout":"lanes","alt":"Der Ausschnitt geht an den Cloudflare Worker. Der schickt ihn an DeepSeek, gibt den Lösungsweg an dich zurück und behält den Schlüssel.","input":{"label":"Ausschnitt","icon":"ui:image","sub":"640 × 280 px","cap":false},"core":{"label":"Worker","icon":"cloudflare"},"lanes":[{"label":"DeepSeek","icon":"deepseek","done":true,"sub":"rechnet die Aufgabe","cap":false},{"label":"Lösungsweg","icon":"ui:check","done":true,"sub":"zurück an dich","cap":false},{"label":"Schlüssel","icon":"ui:lock","done":true,"sub":"bleibt im Worker","cap":false}]}</script></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="fragen" style="--hm: 2" aria-labelledby="fragen-h">
+    <div class="wrap">
+      <div class="grid grid--top">
+        <div class="span-5 stack-4">
+          <h2 id="fragen-h">Fragen zum Projekt</h2>
+          <p class="muted">Was fehlt, kannst du als Issue im Repository fragen.</p>
+          <p><a class="link" href="https://github.com/eierman324/MathePeace/issues">Issue auf GitHub öffnen</a></p>
+          <div class="frame frame--lit roadmap" role="img" aria-label="Fahrplan von MathePeace: Projektseite online, als Nächstes Worker mit DeepSeek, Test mit 30 Aufgaben und die Browser-Erweiterung">
+            <div class="stage stage--fade-b"><div class="at-rise fit" style="--fit-max:340px;--ay:32px" aria-hidden="true">
+              <div class="ui ui-panel ui-checks" data-ui="checklist">
+                <div class="ui-checks__head"><div class="ui-title">Fahrplan</div><span class="ui-spacer"></span><div class="ui-meta" data-checks-count>1 von 4</div></div>
+                <div class="ui-checks__bar"><i data-checks-bar style="--k:0.25"></i></div>
+                <ul class="ui-checks__list">
+                  <li class="ui-check is-done"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label">Projektseite online</span></li>
+                  <li class="ui-check"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label">Worker mit DeepSeek</span></li>
+                  <li class="ui-check"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label">Test mit 30 Aufgaben</span></li>
+                  <li class="ui-check"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label">Browser-Erweiterung</span></li>
+                </ul>
+              </div>
+            </div></div>
+          </div>
+        </div>
+        <div class="faq span-6 start-7">
+          <div class="faq__item"><h3>Gehört MathePeace zu Mathebattle?</h3><p>Nein. MathePeace ist ein inoffizielles Schülerprojekt und nicht mit Mathebattle oder dessen Betreiber verbunden.</p></div>
+          <div class="faq__item"><h3>Kann ich es schon benutzen?</h3><p>Noch nicht. Als Nächstes kommt der Worker mit DeepSeek, danach die Browser-Erweiterung. Den Stand zeigt das Repository.</p></div>
+          <div class="faq__item"><h3>Trägt MathePeace die Antwort selbst ein?</h3><p>Nein. Es zeigt Ergebnis und Rechenweg, eintragen und abschicken tust du selbst.</p></div>
+          <div class="faq__item"><h3>Welches Modell rechnet?</h3><p>Zuerst DeepSeek, weil es Bilder liest und vor der Antwort mitdenkt. Andere Modelle mit diesen Fähigkeiten lassen sich später einsetzen.</p></div>
+          <div class="faq__item"><h3>Darf ich mitmachen?</h3><p>Ja. Der Code steht unter FSL, Issues und Pull Requests sind willkommen.</p></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="footer closing footer--statement" id="contact" aria-labelledby="close-h">
+  <div class="wrap">
+    <div class="closing__cta close--type">
+      <div class="section-head">
+        <h2 id="close-h">MathePeace auf GitHub verfolgen</h2>
+        <p class="t-small muted">FSL. Fehler und Ideen gern als Issue.</p>
+      </div>
+      <a class="btn btn--primary btn--xl btn--wide" href="https://github.com/eierman324/MathePeace">Code auf GitHub ansehen<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
+    </div>
+    <div class="closing__links">
+      <div class="grid">
+        <div class="span-6 stack-4">
+          <a class="nav__logo" href="#top"><span class="mark" data-mark="arc" aria-hidden="true"></span>MathePeace</a>
+          <p class="footer__lede">Inoffizielles Schülerprojekt, nicht verbunden mit Mathebattle.</p>
+        </div>
+        <div class="span-2 footer__col"><h3>Erweiterung</h3><ul><li><a href="#erweiterung">Aufgabenliste</a></li><li><a href="#ablauf">Ablauf</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Projekt</h3><ul><li><a href="#datenschutz">Datenschutz</a></li><li><a href="#fragen">Fragen</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Code</h3><ul><li><a href="https://github.com/eierman324/MathePeace">Repository</a></li><li><a href="https://github.com/eierman324/MathePeace/issues">Issues</a></li></ul></div>
+      </div>
+      <div class="footer__legal">
+        <span>&copy; 2026 MathePeace</span>
+        <div class="socials"></div>
+        <span>Produktnamen und Logos sind Marken ihrer Inhaber.</span>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<nav class="actionbar" aria-label="Schnellzugriff">
+  <a class="btn btn--primary" href="https://github.com/eierman324/MathePeace">Code auf GitHub ansehen</a>
+</nav>
+
+<script type="module" src="assets/system.js"></script>
+<script type="module" src="assets/motion/motion.js"></script>
+<script type="module" src="assets/layout/layout.js"></script>
+<script type="module" src="assets/diagrams/mount.js"></script>
+</body>
+</html>
