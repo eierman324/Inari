@@ -304,3 +304,31 @@ main { transition: transform .35s cubic-bezier(.2, .8, .2, 1), opacity .35s; }
 @keyframes fade { from { opacity: 0; } }
 .type__name .pill { margin-left: 8px; vertical-align: 2px; font-weight: 550; }
 @media (prefers-reduced-motion: reduce) { ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; } }
+
+/* battle play, results, preview */
+.battle-cta { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin: 6px 0 26px; }
+.battle-cta span { font-size: 14px; color: var(--muted); }
+.types { grid-template-columns: minmax(0, 1fr); }
+.type-row { display: flex; min-width: 0; gap: 8px; align-items: stretch; }
+.type-row .type { flex: 1; min-width: 0; }
+.train { flex: none; padding: 0 16px; border-radius: var(--r); border: 1px solid var(--line); background: transparent; color: var(--muted); font-size: 13px; font-weight: 600; cursor: pointer; transition: border-color .2s, color .2s; }
+.train:hover { border-color: var(--line-2); color: var(--ink); }
+.stats { display: flex; gap: 6px; margin-left: auto; font-size: 13px; color: var(--muted); }
+.stats span { padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line); white-space: nowrap; }
+.stats b { color: var(--ink); font-weight: 650; }
+.stats .ok b { color: var(--ok); }
+.stats .bad b { color: var(--bad); }
+.stats + .btn.ghost { margin-left: 0; }
+.verdict { margin: 0 0 14px; padding: 12px 16px; border-radius: 14px; border: 1px solid var(--line-2); background: var(--surface); font-size: 15px; animation: rise .4s var(--ease) both; }
+.verdict b { display: block; font-size: 17px; }
+.verdict.right { border-color: rgba(143, 196, 154, .45); background: rgba(143, 196, 154, .08); }
+.verdict.right b { color: var(--ok); }
+.verdict.wrong { border-color: rgba(224, 138, 122, .45); background: rgba(224, 138, 122, .08); }
+.verdict.wrong b { color: var(--bad); }
+.verdict > div { margin-top: 4px; color: var(--muted); }
+.preview { min-height: 1.6em; margin: -4px 0 10px; text-align: center; font-size: 20px; color: var(--accent); }
+.preview .muted { font-size: 13px; color: var(--faint); }
+@media (max-width: 560px) {
+  .stats { order: 4; flex-basis: 100%; margin-left: 0; justify-content: flex-start; }
+  .train { padding: 0 12px; }
+}

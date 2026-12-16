@@ -18,12 +18,14 @@ async function login(username, password, remember) {
 }
 
 // GET an /api route; on an expired session log in again once with the stored credentials.
-async function api(path, retry = true) {
-  const r = await fetch(path, { headers: { 'x-session': sessionStorage.getItem(SESSION) || '' } });
+async function api(path, body, retry = true) {
+  const r = await fetch(path, body === undefined
+    ? { headers: { 'x-session': sessionStorage.getItem(SESSION) || '' } }
+    : { method: 'POST', headers: { 'x-session': sessionStorage.getItem(SESSION) || '', 'content-type': 'application/json' }, body: JSON.stringify(body) });
   if ((r.status === 401 || r.status === 502) && retry && creds()) {
     const c = creds();
     await login(c.username, c.password, !!localStorage.getItem(CREDS));
-    return api(path, false);
+    return api(path, body, false);
   }
   const data = await r.json();
   if (!r.ok) throw new Error(data.error || 'Fehler');
@@ -290,18 +292,22 @@ async function battleView(id) {
           battle.penalty ? h('span', { class: 'fact' }, 'Abzug bei Fehler', h('b', {}, battle.penalty)) : null,
           h('span', { class: 'fact' }, 'Aufgaben', h('b', {}, `${done} von ${goal}`)))),
       ring(pct, 'geschafft', pct >= 100 ? 'done' : '')),
+    h('div', { class: 'battle-cta' },
+      h('button', { class: 'btn primary', onclick: () => (location.hash = `#/play/${id}`) }, 'Battle spielen', svg(ARROW)),
+      h('span', {}, 'Zufällige Aufgabe aus diesem Battle. Zählt wie bei Mathebattle.')),
     h('h2', {}, 'Aufgabentypen', h('span', { class: 'count' }, String(battle.types.length))),
     h('ul', { class: 'types' }, battle.types.map((t, i) => {
       const p = t.goal ? (100 * Math.min(t.correct, t.goal)) / t.goal : 0;
       const [, num, name] = t.name.match(/^(\d+)\s+(.*)$/) || [, '', t.name];
-      return stagger(h('li', {}, h('button', { class: 'type', onclick: () => (location.hash = `#/training/${t.id}?from=${id}`) },
+      return stagger(h('li', { class: 'type-row' }, h('button', { class: 'type', onclick: () => (location.hash = `#/play/${id}?type=${t.id}`) },
         h('span', { class: 'type__num' }, num),
         ring(p, '', `sm ${p >= 100 ? 'done' : ''}`),
         h('span', { class: 'type__body' }, h('span', { class: 'type__name' }, name,
             t.counted === false ? h('span', { class: 'pill', title: 'Zählt gerade nicht: Hier ist das Ziel schon erreicht, bei anderen Typen fehlen noch richtige Lösungen.' }, 'zählt gerade nicht') : null),
           h('span', { class: 'type__meta', style: 'display:block' }, t.missing ? `${t.correct} von ${t.goal} richtig, noch ${t.missing}` : `alle ${t.goal} richtig`)),
-        h('span', { class: 'type__cta' }, 'Üben'),
-        h('span', { class: 'arrow' }, svg(ARROW)))), i);
+        h('span', { class: 'type__cta' }, 'Spielen'),
+        h('span', { class: 'arrow' }, svg(ARROW))),
+        h('button', { class: 'train', title: 'Übungsaufgabe dieses Typs, zählt nicht fürs Battle', onclick: () => (location.hash = `#/training/${t.id}?from=${id}`) }, 'Üben')), i);
     })),
   );
 }
@@ -319,41 +325,93 @@ function question(html) {
 async function trainingView(type, from) {
   loading(true);
   const { task } = await api(`/api/training/${type}`);
+  taskView(task, { label: 'Training', backTo: from ? `#/battle/${from}` : '#/', again: route });
+}
+
+async function playView(battle, type) {
+  loading(true);
+  const { task, stats } = await api(`/api/battles/${battle}/play`, { type: type || '' });
+  taskView(task, { label: 'Battle', backTo: `#/battle/${battle}`, stats, again: route });
+}
+
+const statsBar = st => st && h('div', { class: 'stats' },
+  h('span', {}, 'Punkte ', h('b', {}, String(st.points))),
+  h('span', { class: 'ok' }, 'richtig ', h('b', {}, String(st.right))),
+  h('span', { class: 'bad' }, 'falsch ', h('b', {}, String(st.wrong))));
+
+// One task, training or battle. Abgeben sends exactly what the user typed, nothing else.
+function taskView(task, { label, backTo, stats, again, result }) {
   if (!task.questionHtml) throw new Error('Diese Aufgabe konnte nicht gelesen werden.');
   const { figure: fig, text } = splitTask(task.questionHtml);
   const fieldsBox = task.answer ? h('div', { class: 'answer__fields' }, clean(task.answer.html, true)) : null;
-  const visible = fieldsBox ? fieldsBox.querySelectorAll('input, select') : [];
+  const visible = fieldsBox ? [...fieldsBox.querySelectorAll('input, select')] : [];
   // answers drawn into a diagram (hidden fields other than Mathebattle's own) are not supported yet
   const drawn = task.answer?.fields.some(f => f.type === 'hidden' && !['rsid', 'no_wertung'].includes(f.name));
   const ok = visible.length > 0 && !drawn;
-  const isTerm = task.answer?.fields.some(f => f.name === 'term');
+  const term = fieldsBox?.querySelector('input[name="term"]');
   // Mathebattle's ep_actualize: 'anzahl' shows answer rows opt_0 … opt_(n-1)
   const count = fieldsBox?.querySelector('select[name="anzahl"]');
   const rows = () => fieldsBox.querySelectorAll('[data-opt]').forEach(r => { r.style.display = +r.dataset.opt < +count.value ? '' : 'none'; });
   if (count) { count.addEventListener('change', rows); rows(); }
+
+  // live preview of the typed term, rendered by Mathebattle's own show_term
+  const preview = h('div', { class: 'preview', 'aria-live': 'polite' });
+  let timer, asked = 0;
+  term?.addEventListener('input', () => {
+    clearTimeout(timer);
+    const v = term.value.trim();
+    if (!v) return preview.replaceChildren();
+    timer = setTimeout(async () => {
+      const n = ++asked;
+      try {
+        const { math } = await api('/api/preview', { ticket: task.answer.ticket, term: v });
+        if (n === asked) preview.replaceChildren(...(math ? clean(math) : [h('span', { class: 'muted' }, 'Eingabe enthält Fehler')]));
+      } catch { /* a missing preview is fine */ }
+    }, 300);
+  });
+
+  const submit = h('button', { class: 'btn primary', type: 'submit' }, 'Abgeben');
+  async function send(e) {
+    e.preventDefault();
+    if (term && !term.value.trim() && !confirm('Du hast noch nichts eingegeben. Trotzdem abgeben?')) return;
+    const fields = {};
+    for (const el of visible) if (el.name && el.offsetParent !== null) fields[el.name] = el.value;
+    submit.disabled = true; submit.textContent = 'Wird geprüft …';
+    try {
+      const r = await api('/api/check', { ticket: task.answer.ticket, fields });
+      if (r.next) taskView(r.next, { label, backTo, stats: r.stats || stats, again, result: r.result });
+      else { banner.replaceWith(resultBanner(r.result)); submit.textContent = 'Abgegeben'; }
+    } catch (err) { submit.disabled = false; submit.textContent = 'Abgeben'; alert(err.message); }
+  }
+  const resultBanner = res => res && (res.verdict || res.messageHtml)
+    ? h('div', { class: `verdict ${res.verdict || ''}`, role: 'status' },
+        h('b', {}, res.verdict === 'right' ? 'Richtig!' : res.verdict === 'wrong' ? 'Leider falsch.' : 'Abgegeben.'),
+        res.messageHtml ? h('div', {}, clean(res.messageHtml)) : null)
+    : h('span');
+  const banner = resultBanner(result);
+
   // The whole task fits on one screen: no scrolling (body.fit, see route).
   show(h('div', { class: 'task' },
     h('div', { class: 'task__top' },
-      back('Zurück', from ? `#/battle/${from}` : '#/'),
-      h('div', { class: 'task__title' }, h('p', { class: 'eyebrow' }, 'Training'), h('h1', {}, task.type)),
-      h('button', { class: 'btn ghost', onclick: route }, 'Neue Aufgabe')),
+      back('Zurück', backTo),
+      h('div', { class: 'task__title' }, h('p', { class: 'eyebrow' }, label + (task.points ? ` · ${task.points} Punkte` : '')), h('h1', {}, task.type || 'Aufgabe')),
+      statsBar(stats),
+      h('button', { class: 'btn ghost', onclick: again }, label === 'Battle' ? 'Andere Aufgabe' : 'Neue Aufgabe')),
     h('section', { class: `stage ${fig ? 'has-fig' : ''}` },
       fig ? h('div', { class: 'figures' }, figure(fig)) : null,
       h('div', { class: 'side' },
+        banner,
         question(text),
         ok
-          ? h('form', { class: 'answer', onsubmit: e => e.preventDefault() }, fieldsBox,
-              h('button', { class: 'btn primary', type: 'submit', disabled: '', title: 'Abgeben ist noch nicht freigeschaltet' }, 'Abgeben'))
+          ? h('form', { class: 'answer', onsubmit: send }, fieldsBox, term ? preview : null, submit)
           : h('p', { class: 'notice' }, drawn ? 'Bei dieser Aufgabe zeichnest du die Antwort ins Schaubild. Das kann MathePeace noch nicht.' : 'Diese Eingabeart unterstützt MathePeace noch nicht.'),
-        h('p', { class: 'hint' },
-          isTerm ? h('span', {}, 'Potenzen mit ', h('kbd', {}, '^'), ', mal mit ', h('kbd', {}, '*')) : null,
-          h('span', { class: 'soon' }, 'Abgeben kommt im nächsten Schritt'))))));
+        term ? h('p', { class: 'hint' }, h('span', {}, 'Potenzen mit ', h('kbd', {}, '^'), ', mal mit ', h('kbd', {}, '*'))) : null))));
   // on phones the keyboard would cover half the task, so only focus with a mouse
   if (ok && matchMedia('(pointer: fine)').matches) visible[0].focus();
 }
 
 // Deeper pages slide in from the right, going back slides from the left.
-const depth = hash => (hash.startsWith('#/training') ? 2 : hash.startsWith('#/battle') ? 1 : 0);
+const depth = hash => (hash.startsWith('#/training') || hash.startsWith('#/play') ? 2 : hash.startsWith('#/battle') ? 1 : 0);
 let lastDepth = depth(location.hash);
 let swipe = null;
 async function route() {
@@ -371,6 +429,7 @@ async function route() {
   try {
     if ((m = path.match(/^\/battle\/(\d+)$/))) await battleView(m[1]);
     else if ((m = path.match(/^\/training\/(\d+)$/))) await trainingView(m[1], params.get('from'));
+    else if ((m = path.match(/^\/play\/(\d+)$/))) await playView(m[1], params.get('type'));
     else await battlesView();
   } catch (e) { fail(e); }
   scrollTo(0, 0);

@@ -1,9 +1,10 @@
 // Offline self-check of the worker against a fake mathebattle.de. Run: node scripts/selftest.mjs
 import assert from 'node:assert/strict';
 import worker from '../src/index.js';
-import { parseBattles, parseBattle, parseTask } from '../src/mathebattle.js';
+import { parseBattles, parseBattle, parseTask, parseStats, parseResult } from '../src/mathebattle.js';
 
 const seen = [];
+const TASK = `<h3 class='typ'>Typ: T</h3><div class='exercise_question'><p>Q</p></div> <div class='exercise_form'> <form method="post" action="/edu_randomtasks/check"><input type='text' name='term'><input type="hidden" name="rsid" value="R1"><input type="hidden" name="_csrfToken" value="SECRET"></form></div>`;
 globalThis.fetch = async (url, init = {}) => {
   seen.push({ url, method: init.method || 'GET', cookie: init.headers?.cookie, body: String(init.body ?? '') });
   if (url.endsWith('/users/login') && !init.method)
@@ -12,6 +13,9 @@ globalThis.fetch = async (url, init = {}) => {
     const ok = new URLSearchParams(init.body).get('password') === 'right';
     return new Response('', { status: 302, headers: { location: ok ? '/dashboard' : '/users/login', 'set-cookie': 'CAKEPHP=s1; HttpOnly' } });
   }
+  if (url.endsWith('/training_show/478')) return new Response(TASK);
+  if (url.endsWith('/edu_randomtasks/check')) return new Response('', { status: 302, headers: { location: 'https://mathebattle.de/edu_randomtasks/result' } });
+  if (url.endsWith('/edu_randomtasks/result')) return new Response(`<div id="flashMessage" class="message">Leider falsch.</div>${TASK}`);
   return new Response('<a href="/tasks">Aufgaben</a>', { status: 200 });
 };
 const env = { SESSION_KEY: Buffer.alloc(32, 7).toString('base64'), ASSETS: { fetch: () => new Response('asset') } };
@@ -59,10 +63,12 @@ assert.deepEqual(parseTask(`<h2 class="aufgabe">Aufgabe:</h2> <h3 class='typ'>Ty
 <div class='exercise_form'> <form name="eingabe_form" method="post" action="/edu_randomtasks/check" onsubmit="return (typeof f != 'function' || f(this))"><div class="term_form"><input type='text' name='term' id='term_input'></div>
 <input type="hidden" name="rsid" value=""><input type="hidden" name="_csrfToken" value="T"><div class="submit"><input type="submit" name="submit_button" value="lösen"></div><input type="hidden" name="no_wertung" id="no_wertung" value="0"></form></div>`), {
   type: 'Terme vereinfachen (einfach)',
+  points: null,
   questionHtml: '<p>Vereinfache: <math><mn>3</mn><mi>a</mi></math></p><p class="comment">(nur verrechnen)</p>',
   answer: {
     action: '/edu_randomtasks/check',
     fields: [{ name: 'term', type: 'text' }, { name: 'rsid', type: 'hidden' }, { name: 'no_wertung', type: 'hidden' }],
+    hidden: { rsid: '', _csrfToken: 'T', no_wertung: '0' },
     // no CSRF token, no hidden fields, no submit button in what reaches the browser
     html: `<div class="term_form"><input type='text' name='term' id='term_input'></div>\n<div class="submit"></div>`,
   },
@@ -80,4 +86,22 @@ assert.deepEqual(parseTask(`<h2 class="aufgabe">Aufgabe:</h2> <h3 class='typ'>Ty
   assert.ok(t.answer.html.includes('border-bottom'));
   assert.ok(t.questionHtml.includes('<canvas') && t.questionHtml.includes('drawKosy'));
 }
+
+// training task: hidden fields travel sealed, never readable by the browser
+{
+  const r = await call('/api/training/478', { headers: { 'x-session': session } });
+  const { task } = await r.json();
+  assert.ok(task.answer.ticket && !task.answer.hidden && !JSON.stringify(task).includes('SECRET'));
+  // answer: only the task's own visible fields go out, plus the sealed hidden ones
+  const c = await call('/api/check', { method: 'POST', headers: { 'x-session': session }, body: JSON.stringify({ ticket: task.answer.ticket, fields: { term: '2a', rsid: 'evil', extra: 'x' } }) });
+  const sent = new URLSearchParams(seen.find(x => x.url.endsWith('/edu_randomtasks/check')).body);
+  assert.equal(sent.get('term'), '2a'); assert.equal(sent.get('rsid'), 'R1'); assert.equal(sent.get('_csrfToken'), 'SECRET'); assert.equal(sent.get('extra'), null);
+  const res = await c.json();
+  assert.equal(res.result.verdict, 'wrong'); assert.equal(res.next.type, 'T'); assert.ok(res.next.answer.ticket);
+  // a forged ticket is refused
+  assert.equal((await call('/api/check', { method: 'POST', headers: { 'x-session': session }, body: JSON.stringify({ ticket: 'a.b', fields: {} }) })).status, 502);
+}
+assert.deepEqual(parseStats(`<div id='EduBattleStat'> <h3>x</h3> <div class='fleft'>Versuche:</div><div class='fright'>26</div> <div class='fleft'>davon richtig:</div><div class='fright'> 12</div> <div class='fleft'>davon falsch:</div><div class='fright'> 14</div> <div class='fleft'><strong>Punkte:</strong></div><div class='fright'><strong>30</strong></div> <div class='fleft'></div><div class='fright'><strong><em><a href="#">mehr</a>`), { tries: 26, right: 12, wrong: 14, points: 30 });
+assert.equal(parseResult('<div class="message">Richtig!</div>').verdict, 'right');
+assert.equal(parseTask(`<h2>Aufgabe: (2 Punkte)</h2>`).points, 2);
 console.log('selftest ok');

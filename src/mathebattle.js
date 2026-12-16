@@ -34,12 +34,27 @@ export async function login(username, password) {
   return { cookies: jar, landing: to };
 }
 
-// Read-only: GET a page of the logged-in session. No POST lives here on purpose.
+// GET a page of the logged-in session.
 export async function get(cookies, path) {
   if (!/^\/(?!\/)/.test(path)) throw new Error('bad path');
   const res = await fetch(BASE + path, { headers: { 'user-agent': UA, cookie: cookieHeader(cookies) }, redirect: 'manual' });
   mergeCookies(cookies, res);
   return { status: res.status, location: res.headers.get('location'), html: await res.text() };
+}
+
+// The only POSTs MathePeace sends, each started by the user: start a battle round, check one answer, preview a term.
+const POSTS = /^\/(edu_battles\/play\/\d+|edu_battles\/check\/\d+|edu_randomtasks\/check|edu_randomtasks\/show_term)$/;
+export async function post(cookies, path, form, headers = {}) {
+  if (!POSTS.test(path)) throw new Error('bad path');
+  const res = await fetch(BASE + path, {
+    method: 'POST', redirect: 'manual', body: new URLSearchParams(form),
+    headers: { 'user-agent': UA, cookie: cookieHeader(cookies), 'content-type': 'application/x-www-form-urlencoded', referer: BASE + '/', ...headers },
+  });
+  mergeCookies(cookies, res);
+  const loc = res.headers.get('location');
+  // Mathebattle answers a form with a redirect to the result page
+  if (res.status >= 300 && res.status < 400 && loc) return get(cookies, loc.replace(BASE, ''));
+  return { status: res.status, location: loc, html: await res.text() };
 }
 
 const unescape1 = s => s.replace(/&quot;/g, '"').replace(/&#039;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
@@ -99,10 +114,37 @@ export function parseTask(html) {
   const fields = form ? [...form[2].matchAll(/<(input|select)\b[^>]*>/g)]
     .map(m => ({ name: attr(m[0], 'name'), type: m[1] === 'select' ? 'select' : attr(m[0], 'type') ?? 'text' }))
     .filter(f => f.name && f.name !== '_csrfToken' && f.type !== 'submit') : [];
+  const hidden = {};
+  if (form) for (const m of form[2].matchAll(/<input\b[^>]*type=['"]hidden['"][^>]*>/g)) {
+    const n = attr(m[0], 'name');
+    if (n) hidden[n] = attr(m[0], 'value') ?? '';
+  }
+  const points = html.match(/<h2>Aufgabe: \((\d+) Punkte?\)<\/h2>/)?.[1];
   return {
     type,
+    points: points ? Number(points) : null,
     questionHtml: q ? q[1].trim() : null,
-    // hidden fields (rsid, CSRF token) and the submit button stay out of the html sent to the browser
-    answer: form ? { action: attr(form[1], 'action'), fields, html: form[2].replace(/<input\b[^>]*type=['"](hidden|submit)['"][^>]*>/g, '').trim() } : null,
+    // hidden fields (rsid, CSRF token) and the submit button stay out of the html sent to the browser;
+    // the worker seals `hidden` into a ticket that comes back with the answer
+    answer: form ? { action: attr(form[1], 'action'), fields, hidden, html: form[2].replace(/<input\b[^>]*type=['"](hidden|submit)['"][^>]*>/g, '').trim() } : null,
   };
+}
+
+// The user's own battle statistics on a play page. The highscore next to it (other students' names) is left out on purpose.
+export function parseStats(html) {
+  const box = html.match(/<div id='EduBattleStat'>([\s\S]*?)<a href/)?.[1];
+  if (!box) return null;
+  const n = label => Number(box.match(new RegExp(label + `:(?:</strong>)?</div><div class='fright'>\\s*(?:<strong>)?\\s*(\\d+)`))?.[1] ?? NaN);
+  return { tries: n('Versuche'), right: n('davon richtig'), wrong: n('davon falsch'), points: n('<strong>Punkte') };
+}
+
+// The page after an answer: Mathebattle's message about it.
+// shortcut: guessed from the page's markup without a real submission yet; refine with scripts/probe-check.mjs output.
+export function parseResult(html) {
+  const flash = html.match(/<div[^>]*id=['"]flashMessage['"][^>]*>([\s\S]*?)<\/div>/)?.[1]
+    ?? html.match(/<div[^>]*class=['"][^'"]*\b(?:message|richtig|falsch|right|wrong|result|loesung|lsg)\b[^'"]*['"][^>]*>([\s\S]*?)<\/div>/)?.[1]
+    ?? null;
+  const text = (flash ?? '').replace(/<[^>]*>/g, ' ');
+  const verdict = /falsch|leider|nicht richtig|nicht korrekt/i.test(text) ? 'wrong' : /richtig|korrekt|super|gut gemacht/i.test(text) ? 'right' : null;
+  return { verdict, messageHtml: flash ? flash.trim() : null };
 }
