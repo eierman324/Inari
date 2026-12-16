@@ -111,11 +111,13 @@ function clean(html) {
 // Diagrams: replay the drawing calls the worker read out of Mathebattle's canvas script.
 const CALLS = new Set(['beginPath', 'closePath', 'moveTo', 'lineTo', 'stroke', 'fill', 'arc', 'rect', 'fillRect', 'strokeRect', 'fillText', 'strokeText', 'save', 'restore', 'translate', 'rotate', 'scale', 'setLineDash', 'quadraticCurveTo', 'bezierCurveTo', 'ellipse']);
 const PROPS = new Set(['strokeStyle', 'fillStyle', 'lineWidth', 'font', 'textAlign', 'textBaseline', 'lineCap', 'lineJoin', 'globalAlpha']);
-function figure({ w, h: ht, ops }) {
-  const canvas = h('canvas', { width: w * devicePixelRatio, height: ht * devicePixelRatio, style: `aspect-ratio:${w}/${ht}`, role: 'img', 'aria-label': 'Schaubild zur Aufgabe' });
+// scale: drawn this many times larger than Mathebattle's size, so it stays sharp when shown bigger
+function drawing({ w, h: ht, ops }, scale) {
+  const k = devicePixelRatio * scale;
+  const canvas = h('canvas', { width: Math.round(w * k), height: Math.round(ht * k), style: `aspect-ratio:${w}/${ht}`, role: 'img', 'aria-label': 'Schaubild zur Aufgabe' });
   const ctx = canvas.getContext('2d');
   const draw = n => {
-    ctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+    ctx.setTransform(k, 0, 0, k, 0, 0);
     ctx.clearRect(0, 0, w, ht); ctx.setLineDash([]);
     ctx.lineCap = 'round';
     for (const o of ops.slice(0, n)) {
@@ -132,7 +134,18 @@ function figure({ w, h: ht, ops }) {
     requestAnimationFrame(step);
     setTimeout(() => draw(ops.length), dur + 300); // in case no frames are rendered
   }
-  return h('div', { class: 'figure' }, canvas);
+  return canvas;
+}
+// In the task: fits the free space; a click opens it full screen.
+const figure = fig => h('button', { class: 'figure', type: 'button', 'aria-label': 'Schaubild vergrößern', onclick: () => zoom(fig) }, drawing(fig, 2));
+function zoom(fig) {
+  const dlg = h('dialog', { class: 'zoom', 'aria-label': 'Schaubild' },
+    h('div', { class: 'zoom__pic' }, drawing(fig, 4)),
+    h('button', { class: 'btn ghost zoom__close', type: 'button', onclick: () => dlg.close() }, 'Schließen'));
+  dlg.addEventListener('click', e => { if (e.target === dlg || e.target.closest('.zoom__pic')) dlg.close(); });
+  dlg.addEventListener('close', () => dlg.remove());
+  document.body.append(dlg);
+  dlg.showModal();
 }
 
 // ---- views ----
@@ -264,20 +277,26 @@ async function trainingView(type, from) {
   if (!task.questionHtml) throw new Error('Diese Aufgabe konnte nicht gelesen werden.');
   const textField = task.answer?.fields.find(f => f.type === 'text');
   const input = h('input', { name: 'answer', autocomplete: 'off', spellcheck: 'false', placeholder: 'Deine Antwort', 'aria-label': 'Deine Antwort' });
+  const hasFig = task.figures?.length > 0;
+  // The whole task fits on one screen: no scrolling (body.fit, see route).
   show(h('div', { class: 'task' },
-    back('Zurück', from ? `#/battle/${from}` : '#/'),
-    h('div', { class: 'task__head' }, h('div', {}, h('p', { class: 'eyebrow' }, 'Training'), h('h1', {}, task.type))),
-    h('section', { class: 'stage' },
-      task.figures?.length ? h('div', { class: 'figures' }, task.figures.map(figure)) : null,
-      h('div', { class: 'question' }, clean(task.questionHtml)),
-      textField
-        ? h('form', { class: 'answer', onsubmit: e => e.preventDefault() }, h('span', { class: 'eq' }, '='), input,
-            h('button', { class: 'btn primary', type: 'submit', disabled: '' }, 'Abgeben'))
-        : h('p', { class: 'notice' }, 'Diese Eingabeart unterstützt MathePeace noch nicht.'),
-      textField ? h('p', { class: 'hint' }, h('span', {}, 'Potenzen mit ', h('kbd', {}, '^'), ', z. B. ', h('kbd', {}, 'x^2')), h('span', {}, 'Mal mit ', h('kbd', {}, '*'))) : null),
-    h('p', { class: 'notice' }, 'Abgeben ist noch nicht freigeschaltet. Das kommt im nächsten Schritt.'),
-    h('div', { class: 'task__actions' }, h('button', { class: 'btn', onclick: route }, 'Neue Aufgabe'))));
-  if (textField) input.focus();
+    h('div', { class: 'task__top' },
+      back('Zurück', from ? `#/battle/${from}` : '#/'),
+      h('div', { class: 'task__title' }, h('p', { class: 'eyebrow' }, 'Training'), h('h1', {}, task.type)),
+      h('button', { class: 'btn ghost', onclick: route }, 'Neue Aufgabe')),
+    h('section', { class: `stage ${hasFig ? 'has-fig' : ''}` },
+      hasFig ? h('div', { class: 'figures' }, task.figures.map(figure)) : null,
+      h('div', { class: 'side' },
+        h('div', { class: 'question' }, clean(task.questionHtml)),
+        textField
+          ? h('form', { class: 'answer', onsubmit: e => e.preventDefault() }, h('span', { class: 'eq' }, '='), input,
+              h('button', { class: 'btn primary', type: 'submit', disabled: '', title: 'Abgeben ist noch nicht freigeschaltet' }, 'Abgeben'))
+          : h('p', { class: 'notice' }, 'Diese Eingabeart unterstützt MathePeace noch nicht.'),
+        h('p', { class: 'hint' },
+          textField ? h('span', {}, 'Potenzen mit ', h('kbd', {}, '^'), ', mal mit ', h('kbd', {}, '*')) : null,
+          h('span', { class: 'soon' }, 'Abgeben kommt im nächsten Schritt'))))));
+  // on phones the keyboard would cover half the task, so only focus with a mouse
+  if (textField && matchMedia('(pointer: fine)').matches) input.focus();
 }
 
 // Deeper pages slide in from the right, going back slides from the left.
@@ -289,6 +308,7 @@ async function route() {
   document.documentElement.dataset.dir = d < lastDepth ? 'back' : 'forward';
   lastDepth = d;
   swipe = null;
+  document.body.classList.toggle('fit', d === 2 && !!(creds() || sessionStorage.getItem(SESSION)));
   if (!creds() && !sessionStorage.getItem(SESSION)) return loginView();
   const name = creds()?.username || '';
   who.textContent = name; avatar.textContent = name.slice(0, 1).toUpperCase(); userBox.hidden = false;
