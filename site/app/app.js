@@ -232,9 +232,11 @@ function loginView() {
 }
 
 let filter = 'open', query = '';
+let battleNames = null; // Mathebattle cuts long titles on the battle page ("…Ex..."); the list has them whole
 async function battlesView() {
   loading();
   const { battles } = await api('/api/battles');
+  battleNames = new Map(battles.map(b => [b.id, b.name]));
   const open = battles.filter(b => isOpen(b.end));
   const soon = open.filter(b => daysLeft(b.end) <= 3);
   const name = creds()?.username || '';
@@ -301,6 +303,10 @@ function card(b) {
 async function battleView(id) {
   loading(true);
   const { battle } = await api(`/api/battles/${id}`);
+  if (/(\.\.\.|…)$/.test(battle.title)) {
+    battleNames ??= new Map((await api('/api/battles')).battles.map(b => [b.id, b.name]));
+    battle.title = battleNames.get(Number(id)) ?? battle.title;
+  }
   const goal = battle.types.reduce((s, t) => s + t.goal, 0), done = battle.types.reduce((s, t) => s + Math.min(t.correct, t.goal), 0);
   const pct = goal ? (100 * done) / goal : 0;
   show(
@@ -503,5 +509,18 @@ document.addEventListener('pointermove', e => {
   const r = el.getBoundingClientRect();
   el.style.setProperty('--mx', `${e.clientX - r.left}px`); el.style.setProperty('--my', `${e.clientY - r.top}px`);
 });
+// "Zurück" sits at the far left of the window, in line with the logo, on screens wide enough for it
+function pinBack() {
+  const b = view.querySelector('.back');
+  if (!b) return;
+  b.classList.remove('pinned'); b.style.translate = '';
+  if (innerWidth < 1000) return;
+  const pad = parseFloat(getComputedStyle(document.querySelector('.bar')).paddingLeft) || 0;
+  if (b.parentElement.classList.contains('task__top')) b.classList.add('pinned'); // out of the row, so the title keeps its place
+  const x = b.getBoundingClientRect().left - pad;
+  if (x > 0) b.style.translate = `${-x}px ${b.classList.contains('pinned') ? '-50%' : '0'}`;
+}
+addEventListener('resize', pinBack);
+new MutationObserver(() => requestAnimationFrame(pinBack)).observe(view, { childList: true });
 addEventListener('hashchange', route);
 route();

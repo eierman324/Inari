@@ -75,6 +75,16 @@ export function parseBattles(html) {
     const end = part.match(/<div class='end_date'>Ende: ([^<]*)<\/div>/)?.[1].trim() ?? null;
     out.push({ id: Number(b[1]), name: unescape(b[2]), end, course, group: !end });
   }
+  // Mathebattle cuts long names ("Training: 9.3 Check-in "Potenz- + Ex..."); a training made from a
+  // diagnosis test has the test's whole name further down the page, so take it from there
+  const diags = [...html.matchAll(/<a href="\/edu_diagnoses\/start\/\d+">([^<]*)<\/a>/g)].map(m => unescape(m[1]));
+  for (const b of out) {
+    const cut = b.name.match(/^(.*?)\.\.\.$/)?.[1];
+    if (!cut) continue;
+    const [, pre = '', rest] = cut.match(/^((?:Training: )?)([\s\S]*)$/);
+    const full = diags.find(d => d.startsWith(rest));
+    if (full) b.name = pre + full;
+  }
   return out;
 }
 

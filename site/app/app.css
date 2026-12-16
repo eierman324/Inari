@@ -57,8 +57,8 @@ h2 .count { color: var(--faint); font-weight: 500; }
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 46px; padding: 0 22px; border-radius: 999px; border: 1px solid var(--line-2); background: var(--surface); cursor: pointer; font-weight: 550; text-decoration: none; transition: transform .15s var(--ease), border-color .2s, background .2s, box-shadow .2s; }
 .btn:hover { border-color: var(--accent); transform: translateY(-1px); }
 .btn:active { transform: translateY(0) scale(.98); }
-.btn.primary { background: linear-gradient(180deg, #a3bdff, var(--accent-deep)); color: var(--accent-ink); border-color: transparent; box-shadow: 0 8px 24px -10px var(--accent), inset 0 1px 0 rgba(255, 255, 255, .35); }
-.btn.primary:hover { box-shadow: 0 12px 32px -10px var(--accent), inset 0 1px 0 rgba(255, 255, 255, .35); }
+.btn.primary { background: linear-gradient(180deg, #a3bdff, var(--accent-deep)); color: var(--accent-ink); border-color: transparent; box-shadow: 0 10px 28px -14px rgba(var(--accent-rgb), .7), inset 0 1px 0 rgba(255, 255, 255, .3); }
+.btn.primary:hover { box-shadow: 0 14px 34px -14px rgba(var(--accent-rgb), .8), inset 0 1px 0 rgba(255, 255, 255, .3); }
 .btn.ghost { background: transparent; height: 36px; padding: 0 14px; font-size: 14px; }
 .btn.wide { width: 100%; }
 .btn:disabled { opacity: .45; cursor: not-allowed; transform: none; box-shadow: none; }
@@ -92,7 +92,8 @@ form.stack { display: grid; gap: 16px; margin-top: 24px; }
 .error { color: var(--bad); margin: 0; font-size: 14px; }
 
 /* overview */
-.hero { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 24px; margin-bottom: 36px; }
+.hero { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 24px; margin-bottom: 12px; }
+.hero > div:first-child { margin-bottom: 24px; } /* the counters sit 12px above the search bar, like the gap between them */
 .stats { display: flex; gap: 12px; width: 280px; flex: none; } /* exactly as wide as the search bar below */
 .stat { flex: 1; min-width: 0; padding: 16px 18px; border-radius: var(--r); background: linear-gradient(180deg, var(--surface), var(--bg-2)); border: 1px solid var(--line); }
 .stat b { display: block; font-size: 30px; line-height: 1; letter-spacing: -.03em; font-weight: 650; }
@@ -161,7 +162,8 @@ form.stack { display: grid; gap: 16px; margin-top: 24px; }
 /* task: always exactly one screen tall (body.fit) */
 body.fit { height: 100dvh; overflow: hidden; display: flex; flex-direction: column; }
 body.fit main { flex: 1; min-height: 0; width: 100%; padding-top: clamp(12px, 2.5vh, 28px); padding-bottom: clamp(12px, 2.5vh, 28px); display: flex; }
-body.fit main > div { flex: 1; min-height: 0; display: flex; }
+body.fit main > div:has(> .task) { flex: 1; min-height: 0; display: flex; }
+body.fit main > div:not(:has(> .task)) { flex: 1; min-width: 0; }
 .task { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: clamp(10px, 2vh, 20px); }
 .task__top { display: flex; align-items: center; gap: 12px 20px; }
 .task__top .back { margin: 0; flex: none; }
@@ -284,7 +286,7 @@ html[data-dir="back"]::view-transition-new(view) { animation-name: vt-in-back; }
 .back svg { transition: transform .25s; }
 .back:hover svg { transform: translateX(-3px); }
 .btn.primary:not(:disabled):hover { animation: glow 1.6s ease-in-out infinite; }
-@keyframes glow { 50% { box-shadow: 0 14px 40px -10px var(--accent), inset 0 1px 0 rgba(255, 255, 255, .35); } }
+@keyframes glow { 50% { box-shadow: 0 16px 40px -14px rgba(var(--accent-rgb), .9), inset 0 1px 0 rgba(255, 255, 255, .3); } }
 main { transition: transform .35s cubic-bezier(.2, .8, .2, 1), opacity .35s; }
 
 /* diagrams: Mathebattle's own drawing in a sandboxed iframe, scaled to the free space */
@@ -372,3 +374,5 @@ body.fit .app-legal { display: none; }
 .task__top { align-items: flex-end; }
 .task__top .back { align-self: center; }
 .answer__fields p { line-height: 1.5; margin: 6px 0; }
+.task__top { position: relative; }
+.task__top .back.pinned { position: absolute; left: 0; top: 50%; }
