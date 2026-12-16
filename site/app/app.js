@@ -87,65 +87,100 @@ function daysLeft(end) {
 }
 const isOpen = end => (daysLeft(end) ?? -1) >= 0;
 
-// Allowlist for task text from Mathebattle: plain text markup and MathML, no attributes but a few MathML ones.
-const TAGS = new Set('p br span em strong b i sub sup div math mrow mi mn mo ms mtext mspace msup msub msubsup mfrac msqrt mroot mstyle mover munder munderover mtable mtr mtd mpadded mphantom menclose semantics'.split(' '));
-const ATTRS = new Set(['class', 'mathvariant', 'display', 'stretchy', 'fence', 'separator', 'lspace', 'rspace', 'columnalign', 'linethickness', 'notation', 'accent']);
-function clean(html) {
-  const doc = new DOMParser().parseFromString(`<div>${html}</div>`, 'text/html');
+// Allowlist for task text and answer forms from Mathebattle: text markup, MathML, form fields; no scripts or links.
+const TAGS = new Set('p br span em strong b i sub sup div label table tbody tr td img math mrow mi mn mo ms mtext mspace msup msub msubsup mfrac msqrt mroot mstyle mover munder munderover mtable mtr mtd mpadded mphantom menclose semantics'.split(' '));
+const FORM_TAGS = new Set([...TAGS, 'input', 'select', 'option']);
+const ATTRS = new Set(['mathvariant', 'display', 'stretchy', 'fence', 'separator', 'lspace', 'rspace', 'columnalign', 'linethickness', 'notation', 'accent', 'colspan', 'rowspan']);
+const CLASSES = new Set(['comment', 'bigger', 'flexed', 'bruch_form']);
+// layout from inline styles that the forms need (fraction bars, side-by-side fields)
+const STYLES = /^(display|flex-direction|flex-wrap|justify-content|align-items|text-align|border-bottom|border-top|padding-top|padding-bottom|margin-right|margin-left|vertical-align)$/;
+function clean(html, form = false) {
+  const root = new DOMParser().parseFromString(`<div>${html}</div>`, 'text/html').body.firstElementChild;
+  const allowed = form ? FORM_TAGS : TAGS;
   const walk = node => {
     for (const el of [...node.children]) {
       const tag = el.localName;
-      if (['script', 'style', 'iframe', 'object', 'embed', 'link', 'meta', 'form', 'input'].includes(tag)) { el.remove(); continue; }
+      const drop = ['script', 'style', 'iframe', 'object', 'embed', 'link', 'meta', 'form', 'button', 'canvas', 'svg'].includes(tag)
+        || el.id === 'control' || el.classList.contains('submit')
+        || (tag === 'input' && !/^(text|number|)$/.test(el.getAttribute('type') ?? ''))
+        || (tag === 'img' && !/^\/img\//.test(el.getAttribute('src') ?? ''));
+      if (drop) { el.remove(); continue; }
       walk(el);
-      if (!TAGS.has(tag)) { el.replaceWith(...el.childNodes); continue; }
-      const colour = el.getAttribute('style')?.match(/^\s*color\s*:\s*(#[0-9a-f]{3,6})\s*;?\s*$/i)?.[1];
-      for (const a of [...el.attributes]) if (!ATTRS.has(a.name) || (a.name === 'class' && a.value !== 'comment')) el.removeAttribute(a.name);
-      if (colour) el.style.color = `color-mix(in oklab, ${colour} 55%, white)`; // brightened for the dark page
+      if (!allowed.has(tag)) { el.replaceWith(...el.childNodes); continue; }
+      const keep = {
+        colour: el.getAttribute('style')?.match(/(?:^|;)\s*color\s*:\s*(#[0-9a-f]{3,6})\s*(;|$)/i)?.[1],
+        style: (el.getAttribute('style') ?? '').split(';').map(d => d.split(':').map(x => x.trim())).filter(([k, v]) => STYLES.test(k) && v && !/url|expression|[<>\\]/i.test(v)),
+        cls: [...el.classList].filter(c => CLASSES.has(c)),
+        name: el.getAttribute('name'), value: el.getAttribute('value'), src: el.getAttribute('src'),
+        opt: /^opt_\d+$/.test(el.id) ? el.id : null, selected: el.hasAttribute('selected'),
+      };
+      for (const a of [...el.attributes]) if (!ATTRS.has(a.name)) el.removeAttribute(a.name);
+      for (const [k, v] of keep.style) el.style.setProperty(k, v);
+      if (keep.cls.length) el.className = keep.cls.join(' ');
+      if (keep.colour) el.style.color = `color-mix(in oklab, ${keep.colour} 55%, white)`; // brightened for the dark page
+      if (tag === 'img') { el.src = `https://mathebattle.de${keep.src}`; el.alt = ''; el.loading = 'lazy'; }
+      if (tag === 'input' || tag === 'select') { el.name = keep.name ?? ''; el.setAttribute('aria-label', keep.name ?? 'Antwort'); }
+      if (tag === 'input') Object.assign(el, { type: 'text', autocomplete: 'off', spellcheck: false });
+      if (tag === 'option') { el.value = keep.value ?? el.textContent; el.selected = keep.selected; }
+      if (keep.opt) el.dataset.opt = keep.opt.slice(4); // answer rows that 'anzahl' shows or hides
     }
   };
-  const root = doc.body.firstElementChild;
   walk(root);
   return [...root.childNodes];
 }
 
-// Diagrams: replay the drawing calls the worker read out of Mathebattle's canvas script.
-const CALLS = new Set(['beginPath', 'closePath', 'moveTo', 'lineTo', 'stroke', 'fill', 'arc', 'rect', 'fillRect', 'strokeRect', 'fillText', 'strokeText', 'save', 'restore', 'translate', 'rotate', 'scale', 'setLineDash', 'quadraticCurveTo', 'bezierCurveTo', 'ellipse']);
-const PROPS = new Set(['strokeStyle', 'fillStyle', 'lineWidth', 'font', 'textAlign', 'textBaseline', 'lineCap', 'lineJoin', 'globalAlpha']);
-// scale: drawn this many times larger than Mathebattle's size, so it stays sharp when shown bigger
-function drawing({ w, h: ht, ops }, scale) {
-  const k = devicePixelRatio * scale;
-  const canvas = h('canvas', { width: Math.round(w * k), height: Math.round(ht * k), style: `aspect-ratio:${w}/${ht}`, role: 'img', 'aria-label': 'Schaubild zur Aufgabe' });
-  const ctx = canvas.getContext('2d');
-  const draw = n => {
-    ctx.setTransform(k, 0, 0, k, 0, 0);
-    ctx.clearRect(0, 0, w, ht); ctx.setLineDash([]);
-    ctx.lineCap = 'round';
-    for (const o of ops.slice(0, n)) {
-      if (o.call && CALLS.has(o.call)) ctx[o.call](...o.args);
-      else if (o.set && PROPS.has(o.set)) ctx[o.set] = o.value;
-    }
-    if (n < ops.length) ctx.stroke(); // show the line that is being drawn
-  };
-  // The diagram draws itself once, line by line.
-  if (calm.matches) draw(ops.length);
-  else {
-    const t0 = performance.now(), dur = 900;
-    const step = t => { const k = Math.min(1, (t - t0) / dur); draw(Math.ceil(ops.length * k)); if (k < 1) requestAnimationFrame(step); };
-    requestAnimationFrame(step);
-    setTimeout(() => draw(ops.length), dur + 300); // in case no frames are rendered
-  }
-  return canvas;
+// A task's diagram is Mathebattle's own canvas + script. It runs only inside a sandboxed iframe:
+// opaque origin (no access to this page, its storage or cookies), scripts only from mathebattle.de, no network.
+function splitTask(html) {
+  const root = new DOMParser().parseFromString(`<div>${html}</div>`, 'text/html').body.firstElementChild;
+  const fig = [];
+  for (const n of [...root.children]) if (n.matches('script, canvas, input[type=hidden], img[id]') || n.querySelector('canvas, script')) { fig.push(n.outerHTML); n.remove(); }
+  return { figure: fig.some(f => f.includes('<canvas')) ? fig.join('\n') : null, text: root.innerHTML };
 }
-// In the task: fits the free space; a click opens it full screen.
-const figure = fig => h('button', { class: 'figure', type: 'button', 'aria-label': 'Schaubild vergrößern', onclick: () => zoom(fig) }, drawing(fig, 2));
-function zoom(fig) {
-  const dlg = h('dialog', { class: 'zoom', 'aria-label': 'Schaubild' },
-    h('div', { class: 'zoom__pic' }, drawing(fig, 4)),
+let figSeq = 0;
+function sandbox(figHtml) {
+  const id = ++figSeq;
+  const frame = h('iframe', { sandbox: 'allow-scripts', title: 'Schaubild zur Aufgabe', scrolling: 'no', tabindex: '-1' });
+  frame.srcdoc = `<!doctype html><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src https://mathebattle.de 'unsafe-inline'; style-src 'unsafe-inline'; img-src https://mathebattle.de data:">
+<base href="https://mathebattle.de/">
+<style>html,body{margin:0;background:#f4f1ee;overflow:hidden}#mp{display:inline-block;padding:8px}#mp>*{float:none!important;margin:0!important}canvas{display:block}</style>
+<script src="/js/jquery.min.js"></script><script src="/js/mathebattle/kosy_2d.js"></script>
+<div id="mp">${figHtml}</div>
+<script>addEventListener('load',()=>setTimeout(()=>{const m=document.getElementById('mp');parent.postMessage({mpFig:${id},w:m.offsetWidth,h:m.offsetHeight},'*')},50))</script>`;
+  frame.dataset.fig = id;
+  return frame;
+}
+// The iframe reports its natural size; scale it to fit its box, keeping its shape.
+const figSizes = new Map();
+addEventListener('message', e => {
+  const frame = [...document.querySelectorAll('iframe[data-fig]')].find(f => f.contentWindow === e.source);
+  if (!frame || e.data?.mpFig !== Number(frame.dataset.fig)) return;
+  figSizes.set(frame, { w: +e.data.w || 300, h: +e.data.h || 300 });
+  fit(frame);
+});
+function fit(frame) {
+  const size = figSizes.get(frame), box = frame.parentElement;
+  if (!size || !box) return;
+  const s = Math.min(box.clientWidth / size.w, box.clientHeight / size.h);
+  Object.assign(frame.style, { width: `${size.w}px`, height: `${size.h}px`, transform: `scale(${s})`, left: `${(box.clientWidth - size.w * s) / 2}px`, top: `${(box.clientHeight - size.h * s) / 2}px`, opacity: 1 });
+}
+const fitObserver = new ResizeObserver(entries => entries.forEach(e => e.target.querySelector('iframe') && fit(e.target.querySelector('iframe'))));
+function figure(figHtml) {
+  const box = h('div', { class: 'figure__box' }, sandbox(figHtml));
+  fitObserver.observe(box);
+  return h('div', { class: 'figure' }, box,
+    h('button', { class: 'figure__zoom', type: 'button', 'aria-label': 'Schaubild vergrößern', onclick: () => zoom(figHtml) }, svg('<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>')));
+}
+function zoom(figHtml) {
+  const box = h('div', { class: 'figure__box' }, sandbox(figHtml));
+  const dlg = h('dialog', { class: 'zoom', 'aria-label': 'Schaubild' }, h('div', { class: 'zoom__pic' }, box),
     h('button', { class: 'btn ghost zoom__close', type: 'button', onclick: () => dlg.close() }, 'Schließen'));
-  dlg.addEventListener('click', e => { if (e.target === dlg || e.target.closest('.zoom__pic')) dlg.close(); });
+  dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
   dlg.addEventListener('close', () => dlg.remove());
   document.body.append(dlg);
   dlg.showModal();
+  fitObserver.observe(box);
 }
 
 // ---- views ----
@@ -275,28 +310,36 @@ async function trainingView(type, from) {
   loading(true);
   const { task } = await api(`/api/training/${type}`);
   if (!task.questionHtml) throw new Error('Diese Aufgabe konnte nicht gelesen werden.');
-  const textField = task.answer?.fields.find(f => f.type === 'text');
-  const input = h('input', { name: 'answer', autocomplete: 'off', spellcheck: 'false', placeholder: 'Deine Antwort', 'aria-label': 'Deine Antwort' });
-  const hasFig = task.figures?.length > 0;
+  const { figure: fig, text } = splitTask(task.questionHtml);
+  const fieldsBox = task.answer ? h('div', { class: 'answer__fields' }, clean(task.answer.html, true)) : null;
+  const visible = fieldsBox ? fieldsBox.querySelectorAll('input, select') : [];
+  // answers drawn into a diagram (hidden fields other than Mathebattle's own) are not supported yet
+  const drawn = task.answer?.fields.some(f => f.type === 'hidden' && !['rsid', 'no_wertung'].includes(f.name));
+  const ok = visible.length > 0 && !drawn;
+  const isTerm = task.answer?.fields.some(f => f.name === 'term');
+  // Mathebattle's ep_actualize: 'anzahl' shows answer rows opt_0 … opt_(n-1)
+  const count = fieldsBox?.querySelector('select[name="anzahl"]');
+  const rows = () => fieldsBox.querySelectorAll('[data-opt]').forEach(r => { r.style.display = +r.dataset.opt < +count.value ? '' : 'none'; });
+  if (count) { count.addEventListener('change', rows); rows(); }
   // The whole task fits on one screen: no scrolling (body.fit, see route).
   show(h('div', { class: 'task' },
     h('div', { class: 'task__top' },
       back('Zurück', from ? `#/battle/${from}` : '#/'),
       h('div', { class: 'task__title' }, h('p', { class: 'eyebrow' }, 'Training'), h('h1', {}, task.type)),
       h('button', { class: 'btn ghost', onclick: route }, 'Neue Aufgabe')),
-    h('section', { class: `stage ${hasFig ? 'has-fig' : ''}` },
-      hasFig ? h('div', { class: 'figures' }, task.figures.map(figure)) : null,
+    h('section', { class: `stage ${fig ? 'has-fig' : ''}` },
+      fig ? h('div', { class: 'figures' }, figure(fig)) : null,
       h('div', { class: 'side' },
-        h('div', { class: 'question' }, clean(task.questionHtml)),
-        textField
-          ? h('form', { class: 'answer', onsubmit: e => e.preventDefault() }, h('span', { class: 'eq' }, '='), input,
+        h('div', { class: 'question' }, clean(text)),
+        ok
+          ? h('form', { class: 'answer', onsubmit: e => e.preventDefault() }, fieldsBox,
               h('button', { class: 'btn primary', type: 'submit', disabled: '', title: 'Abgeben ist noch nicht freigeschaltet' }, 'Abgeben'))
-          : h('p', { class: 'notice' }, 'Diese Eingabeart unterstützt MathePeace noch nicht.'),
+          : h('p', { class: 'notice' }, drawn ? 'Bei dieser Aufgabe zeichnest du die Antwort ins Schaubild. Das kann MathePeace noch nicht.' : 'Diese Eingabeart unterstützt MathePeace noch nicht.'),
         h('p', { class: 'hint' },
-          textField ? h('span', {}, 'Potenzen mit ', h('kbd', {}, '^'), ', mal mit ', h('kbd', {}, '*')) : null,
+          isTerm ? h('span', {}, 'Potenzen mit ', h('kbd', {}, '^'), ', mal mit ', h('kbd', {}, '*')) : null,
           h('span', { class: 'soon' }, 'Abgeben kommt im nächsten Schritt'))))));
   // on phones the keyboard would cover half the task, so only focus with a mouse
-  if (textField && matchMedia('(pointer: fine)').matches) input.focus();
+  if (ok && matchMedia('(pointer: fine)').matches) visible[0].focus();
 }
 
 // Deeper pages slide in from the right, going back slides from the left.

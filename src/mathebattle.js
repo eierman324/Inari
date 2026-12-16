@@ -85,57 +85,24 @@ export function parseBattle(html) {
   };
 }
 
-// A task page (training_show, later the battle play page). The question is MathML inside
-// div.exercise_question; the answer form posts to `action` with the listed fields.
-// shortcut: questionHtml is passed through raw; the frontend must allowlist it before rendering.
+// A task page (training_show, later the battle play page).
+// questionHtml: the raw task (text with MathML, and for diagram tasks canvas + scripts).
+// answer.html: the raw answer form; fields: its named inputs and selects.
+// shortcut: both are passed through raw; the app sanitizes the text and runs diagrams only in a sandboxed iframe.
 export function parseTask(html) {
   // Mathebattle mixes ' and " around attribute values.
   const Q = `['"]`;
-  const attr = (tag, name) => tag.match(new RegExp(`${name}=${Q}([^'"]*)${Q}`))?.[1];
+  const attr = (tag, name) => tag.match(new RegExp(`\\b${name}=${Q}([^'"]*)${Q}`))?.[1];
   const type = unescape(html.match(new RegExp(`<h3 class=${Q}typ${Q}>Typ: ([\\s\\S]*?)</h3>`))?.[1] ?? '');
   const q = html.match(new RegExp(`<div class=${Q}exercise_question${Q}>([\\s\\S]*?)</div>\\s*<div class=${Q}exercise_form${Q}>`));
-  const form = html.match(new RegExp(`<div class=${Q}exercise_form${Q}>\\s*(<form[^>]*>)[\\s\\S]*?</form>`));
-  const fields = form ? [...form[0].matchAll(/<input[^>]*>/g)]
-    .map(m => ({ name: attr(m[0], 'name'), type: attr(m[0], 'type') ?? 'text' }))
+  const form = html.match(new RegExp(`<div class=${Q}exercise_form${Q}>\\s*(<form[^>]*>)([\\s\\S]*?)</form>`));
+  const fields = form ? [...form[2].matchAll(/<(input|select)\b[^>]*>/g)]
+    .map(m => ({ name: attr(m[0], 'name'), type: m[1] === 'select' ? 'select' : attr(m[0], 'type') ?? 'text' }))
     .filter(f => f.name && f.name !== '_csrfToken' && f.type !== 'submit') : [];
-  let question = q ? q[1] : null;
-  const figures = [];
-  if (question) {
-    // Diagrams are <canvas> elements drawn by an inline script. We never run that script:
-    // its drawing calls are read as data and replayed by the app.
-    for (const c of question.matchAll(/<canvas[^>]*>/g)) {
-      const w = Number(attr(c[0], 'width')) || 400, h = Number(attr(c[0], 'height')) || 300;
-      const script = question.slice(c.index).match(/<script[^>]*>([\s\S]*?)<\/script>/)?.[1] ?? '';
-      figures.push({ w, h, ops: parseCanvasOps(script) });
-    }
-    question = question.replace(/<div[^>]*>\s*<canvas[\s\S]*?<\/canvas>\s*<\/div>/g, '').replace(/<canvas[\s\S]*?<\/canvas>/g, '').replace(/<script[\s\S]*?<\/script>/g, '').trim();
-  }
-  return { type, questionHtml: question, figures, answer: form ? { action: attr(form[1], 'action'), fields } : null };
-}
-
-const CANVAS_CALLS = new Set(['beginPath', 'closePath', 'moveTo', 'lineTo', 'stroke', 'fill', 'arc', 'rect', 'fillRect', 'strokeRect', 'fillText', 'strokeText', 'save', 'restore', 'translate', 'rotate', 'scale', 'setLineDash', 'quadraticCurveTo', 'bezierCurveTo', 'ellipse']);
-const CANVAS_PROPS = new Set(['strokeStyle', 'fillStyle', 'lineWidth', 'font', 'textAlign', 'textBaseline', 'lineCap', 'lineJoin', 'globalAlpha']);
-
-// "ctx.lineTo(4,5);" / 'ctx.font = "13px Arial";' -> [{ call: 'lineTo', args: [4, 5] }, { set: 'font', value: '13px Arial' }]
-// Only listed names and literal numbers, strings, number arrays and booleans get through.
-export function parseCanvasOps(script) {
-  const lit = v => {
-    v = v.trim();
-    if (/^-?[\d.]+(e-?\d+)?$/i.test(v)) return Number(v);
-    if (/^(true|false)$/.test(v)) return v === 'true';
-    if (/^"[^"\\]*"$|^'[^'\\]*'$/.test(v)) return v.slice(1, -1);
-    if (/^\[[\d.,\s-]*\]$/.test(v)) return v.slice(1, -1).split(',').filter(x => x.trim()).map(Number);
-    if (/^Math\.PI(\s*\*\s*[\d.]+)?$/.test(v)) return Math.PI * Number(v.split('*')[1] ?? 1);
-    throw new Error('literal');
+  return {
+    type,
+    questionHtml: q ? q[1].trim() : null,
+    // hidden fields (rsid, CSRF token) and the submit button stay out of the html sent to the browser
+    answer: form ? { action: attr(form[1], 'action'), fields, html: form[2].replace(/<input\b[^>]*type=['"](hidden|submit)['"][^>]*>/g, '').trim() } : null,
   };
-  const ops = [];
-  for (const m of script.matchAll(/ctx\.(\w+)\s*(?:\(([^;]*)\)|=\s*([^;]*))\s*;/g)) {
-    try {
-      if (m[2] !== undefined && CANVAS_CALLS.has(m[1])) {
-        const args = m[1] === 'setLineDash' ? [lit(m[2])] : m[2].trim() ? m[2].match(/"[^"]*"|'[^']*'|[^,]+/g).map(lit) : [];
-        ops.push({ call: m[1], args });
-      } else if (m[3] !== undefined && CANVAS_PROPS.has(m[1])) ops.push({ set: m[1], value: lit(m[3]) });
-    } catch { /* skip anything that is not a plain literal */ }
-  }
-  return ops;
 }

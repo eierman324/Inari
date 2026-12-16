@@ -179,11 +179,22 @@ body.fit main > div { flex: 1; min-height: 0; display: flex; }
 .question p { margin: 0 0 8px; }
 .question math { font-size: 1.35em; display: block math; margin: 14px auto 4px; }
 .question .comment { font-size: 14px; color: var(--muted); text-align: center; margin-top: 6px; }
-.answer { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; margin-top: clamp(16px, 3vh, 32px); padding: 8px; border-radius: 20px; background: var(--bg); border: 1px solid var(--line-2); transition: border-color .2s, box-shadow .2s; }
+.question img { display: block; max-width: 100%; max-height: 30vh; margin: 10px auto; border-radius: 12px; }
+.answer { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: clamp(16px, 3vh, 32px); padding: 8px; border-radius: 20px; background: var(--bg); border: 1px solid var(--line-2); transition: border-color .2s, box-shadow .2s; }
 .answer:focus-within { border-color: var(--accent); box-shadow: 0 0 0 5px var(--glow); }
-.answer .eq { padding-left: 14px; font-size: 22px; color: var(--accent); font-weight: 600; }
-.answer input { height: 48px; border: 0; background: none; color: var(--ink); font: 500 20px/1 "JetBrains Mono", ui-monospace, Consolas, monospace; outline: none; min-width: 0; }
-.answer input::placeholder { color: var(--faint); font-family: "Reddit Sans", system-ui, sans-serif; font-size: 16px; }
+.answer > .btn { margin-left: auto; }
+/* Mathebattle's own form layout: fraction bars, signs, several fields */
+.answer__fields { flex: 1 1 220px; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; padding: 4px 8px; font-size: 18px; }
+.answer__fields div, .answer__fields p { margin: 0; }
+.answer__fields .flexed, .answer__fields .bruch_form { display: flex; align-items: center; gap: 6px; }
+.answer__fields .bigger { font-size: 1.2em; }
+.answer__fields [style*="border-bottom"] { border-bottom-color: var(--ink) !important; padding-bottom: 4px; margin-bottom: 4px; }
+.answer__fields input { height: 44px; min-width: 0; width: 7ch; flex: 1 1 7ch; max-width: 100%; padding: 0 10px; border-radius: 10px; border: 1px solid var(--line-2); background: var(--bg-2); color: var(--ink); font: 500 18px/1 "JetBrains Mono", ui-monospace, Consolas, monospace; text-align: center; outline: none; transition: border-color .2s; }
+.answer__fields input[name="term"], .answer__fields input[name="value"] { width: 100%; flex-basis: 100%; text-align: left; }
+.answer__fields input:focus { border-color: var(--accent); }
+.answer__fields select { height: 44px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--line-2); background: var(--bg-2); color: var(--ink); font: 600 18px/1 inherit; cursor: pointer; }
+.answer__fields table { border-collapse: collapse; }
+.answer__fields td { padding: 4px; }
 .hint { display: flex; flex-wrap: wrap; gap: 6px 16px; justify-content: center; margin: 12px 0 0; font-size: 13px; color: var(--faint); }
 .hint .soon { color: #b9a47f; }
 kbd { font: 12px "JetBrains Mono", ui-monospace, monospace; padding: 2px 6px; border-radius: 6px; border: 1px solid var(--line-2); background: var(--surface); color: var(--muted); }
@@ -218,8 +229,7 @@ kbd { font: 12px "JetBrains Mono", ui-monospace, monospace; padding: 2px 6px; bo
   .stat { flex: 1; min-width: 0; }
   .search { flex-basis: 100%; }
   .type__cta { display: none; }
-  .answer { grid-template-columns: auto 1fr; }
-  .answer .btn { grid-column: 1 / -1; }
+  .answer > .btn { flex-basis: 100%; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 
@@ -269,17 +279,18 @@ html[data-dir="back"]::view-transition-new(view) { animation-name: vt-in-back; }
 @keyframes glow { 50% { box-shadow: 0 14px 40px -10px var(--accent), inset 0 1px 0 rgba(255, 255, 255, .35); } }
 main { transition: transform .35s cubic-bezier(.2, .8, .2, 1), opacity .35s; }
 
-/* diagrams: fill the free space, keep their shape */
-.figures { min-height: 0; height: 100%; display: grid; gap: 12px; grid-auto-rows: minmax(0, 1fr); }
-.figure { position: relative; min-height: 0; padding: 0; border: 0; background: none; cursor: zoom-in; animation: rise .6s cubic-bezier(.2, .8, .2, 1) both; }
-/* absolute + inset 0 gives the canvas a definite box to shrink into, keeping its shape */
-.figure canvas { position: absolute; inset: 0; margin: auto; box-sizing: border-box; display: block; max-width: 100%; max-height: 100%; width: auto; height: auto; padding: 8px; border-radius: 18px; background: #f4f1ee; box-shadow: 0 20px 50px -30px rgba(0, 0, 0, .9); transition: transform .3s cubic-bezier(.2, .8, .2, 1), box-shadow .3s; }
-.figure:hover canvas { transform: scale(1.015); box-shadow: 0 0 0 3px var(--accent), 0 24px 60px -30px rgba(0, 0, 0, .9); }
+/* diagrams: Mathebattle's own drawing in a sandboxed iframe, scaled to the free space */
+.figures { min-height: 0; height: 100%; display: grid; }
+.figure { position: relative; min-height: 0; animation: rise .6s cubic-bezier(.2, .8, .2, 1) both; }
+.figure__box { position: absolute; inset: 0; }
+.figure__box iframe { position: absolute; border: 0; border-radius: 14px; background: #f4f1ee; transform-origin: 0 0; opacity: 0; transition: opacity .4s; box-shadow: 0 20px 50px -30px rgba(0, 0, 0, .9); }
+.figure__zoom { position: absolute; right: 8px; bottom: 8px; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 12px; border: 1px solid var(--line-2); background: rgba(13, 13, 13, .8); color: var(--ink); cursor: zoom-in; backdrop-filter: blur(6px); transition: transform .2s, background .2s; }
+.figure__zoom:hover { transform: scale(1.08); background: var(--accent); color: var(--accent-ink); }
+.figure__zoom svg { width: 18px; height: 18px; }
 /* full-screen view */
 .zoom { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: clamp(12px, 4vw, 48px); border: 0; background: rgba(8, 8, 8, .86); backdrop-filter: blur(10px); display: grid; grid-template-rows: minmax(0, 1fr) auto; place-items: center; gap: 16px; }
 .zoom::backdrop { background: transparent; }
-.zoom__pic { min-height: 0; height: 100%; width: 100%; display: grid; place-items: center; cursor: zoom-out; }
-.zoom__pic canvas { max-width: 100%; max-height: 100%; width: auto; height: auto; padding: 12px; border-radius: 22px; background: #f4f1ee; animation: zoom-in .35s cubic-bezier(.2, .9, .3, 1.1) both; }
+.zoom__pic { position: relative; min-height: 0; height: 100%; width: 100%; }
 .zoom[open] { animation: fade .25s ease both; }
 @keyframes zoom-in { from { opacity: 0; transform: scale(.85); } }
 @keyframes fade { from { opacity: 0; } }
