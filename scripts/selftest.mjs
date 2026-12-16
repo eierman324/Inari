@@ -16,7 +16,7 @@ globalThis.fetch = async (url, init = {}) => {
   if (url.startsWith('https://api.deepseek.com')) { seen.push({ ai: JSON.parse(init.body) }); return Response.json({ choices: [{ message: { content: '1. Schritt\nErgebnis: 2a' } }] }); }
   if (url.endsWith('/training_show/478')) return new Response(TASK);
   if (url.endsWith('/edu_randomtasks/check')) return new Response('', { status: 302, headers: { location: 'https://mathebattle.de/edu_randomtasks/result' } });
-  if (url.endsWith('/edu_randomtasks/result')) return new Response(`<div id="flashMessage" class="message">Leider falsch.</div>${TASK}`);
+  if (url.endsWith('/edu_randomtasks/result')) return new Response(`<h2>Leider falsch !</h2> <div id='response'> <h4>Lösung:</h4><p>x</p> <div class="right buttons"> <a href="/edu_randomtasks/training_show/478">nochmal</a> </div></div>`);
   return new Response('<a href="/tasks">Aufgaben</a>', { status: 200 });
 };
 const env = { SESSION_KEY: Buffer.alloc(32, 7).toString('base64'), ASSETS: { fetch: () => new Response('asset') } };
@@ -98,7 +98,7 @@ assert.deepEqual(parseTask(`<h2 class="aufgabe">Aufgabe:</h2> <h3 class='typ'>Ty
   const sent = new URLSearchParams(seen.find(x => x.url.endsWith('/edu_randomtasks/check')).body);
   assert.equal(sent.get('term'), '2a'); assert.equal(sent.get('rsid'), 'R1'); assert.equal(sent.get('_csrfToken'), 'SECRET'); assert.equal(sent.get('extra'), null);
   const res = await c.json();
-  assert.equal(res.result.verdict, 'wrong'); assert.equal(res.next.type, 'T'); assert.ok(res.next.answer.ticket);
+  assert.equal(res.result.verdict, 'wrong'); assert.equal(res.result.messageHtml, '<h4>Lösung:</h4><p>x</p>'); assert.equal(res.next, null);
   // AI: the task text comes from the ticket; without a key it says so
   const ex = b => call('/api/explain', { method: 'POST', headers: { 'x-session': session }, body: JSON.stringify(b) });
   assert.equal((await ex({ ticket: task.answer.ticket })).status, 503);
@@ -111,6 +111,6 @@ assert.deepEqual(parseTask(`<h2 class="aufgabe">Aufgabe:</h2> <h3 class='typ'>Ty
   assert.equal((await call('/api/check', { method: 'POST', headers: { 'x-session': session }, body: JSON.stringify({ ticket: 'a.b', fields: {} }) })).status, 502);
 }
 assert.deepEqual(parseStats(`<div id='EduBattleStat'> <h3>x</h3> <div class='fleft'>Versuche:</div><div class='fright'>26</div> <div class='fleft'>davon richtig:</div><div class='fright'> 12</div> <div class='fleft'>davon falsch:</div><div class='fright'> 14</div> <div class='fleft'><strong>Punkte:</strong></div><div class='fright'><strong>30</strong></div> <div class='fleft'></div><div class='fright'><strong><em><a href="#">mehr</a>`), { tries: 26, right: 12, wrong: 14, points: 30 });
-assert.equal(parseResult('<div class="message">Richtig!</div>').verdict, 'right');
+assert.equal(parseResult(`<h2>Richtig !</h2> <div id='response'><p>a</p><div class="right buttons"><a href="/x">n</a></div></div>`).verdict, 'right');
 assert.equal(parseTask(`<h2>Aufgabe: (2 Punkte)</h2>`).points, 2);
 console.log('selftest ok');

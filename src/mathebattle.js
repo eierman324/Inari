@@ -138,13 +138,12 @@ export function parseStats(html) {
   return { tries: n('Versuche'), right: n('davon richtig'), wrong: n('davon falsch'), points: n('<strong>Punkte') };
 }
 
-// The page after an answer: Mathebattle's message about it.
-// shortcut: guessed from the page's markup without a real submission yet; refine with scripts/probe-check.mjs output.
+// The page after an answer: "<h2>Leider falsch !</h2>" (or a right one) and #response with the task,
+// Mathebattle's own solution and what was typed. The buttons and the rest of the page stay out.
 export function parseResult(html) {
-  const flash = html.match(/<div[^>]*id=['"]flashMessage['"][^>]*>([\s\S]*?)<\/div>/)?.[1]
-    ?? html.match(/<div[^>]*class=['"][^'"]*\b(?:message|richtig|falsch|right|wrong|result|loesung|lsg)\b[^'"]*['"][^>]*>([\s\S]*?)<\/div>/)?.[1]
-    ?? null;
-  const text = (flash ?? '').replace(/<[^>]*>/g, ' ');
-  const verdict = /falsch|leider|nicht richtig|nicht korrekt/i.test(text) ? 'wrong' : /richtig|korrekt|super|gut gemacht/i.test(text) ? 'right' : null;
-  return { verdict, messageHtml: flash ? flash.trim() : null };
+  const head = html.match(/<h2>([^<]*?)\s*!?\s*<\/h2>\s*<div id=['"]response['"]>/)?.[1]?.trim() ?? '';
+  const body = html.match(/<div id=['"]response['"]>([\s\S]*?)<div class=["']right buttons["']>/)?.[1]?.trim() ?? null;
+  const verdict = /falsch|leider/i.test(head) ? 'wrong' : /richtig|korrekt/i.test(head) ? 'right' : null;
+  const again = html.match(/<div class=["']right buttons["']>[\s\S]*?href="([^"]+)"/)?.[1] ?? null;
+  return { verdict, title: head || null, messageHtml: body, again };
 }

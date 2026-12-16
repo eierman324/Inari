@@ -90,7 +90,7 @@ function daysLeft(end) {
 const isOpen = end => (daysLeft(end) ?? -1) >= 0;
 
 // Allowlist for task text and answer forms from Mathebattle: text markup, MathML, form fields; no scripts or links.
-const TAGS = new Set('p br span em strong b i sub sup div label table tbody tr td img math mrow mi mn mo ms mtext mspace msup msub msubsup mfrac msqrt mroot mstyle mover munder munderover mtable mtr mtd mpadded mphantom menclose semantics'.split(' '));
+const TAGS = new Set('p br span em strong b i sub sup div label h3 h4 table tbody tr td img math mrow mi mn mo ms mtext mspace msup msub msubsup mfrac msqrt mroot mstyle mover munder munderover mtable mtr mtd mpadded mphantom menclose semantics'.split(' '));
 const FORM_TAGS = new Set([...TAGS, 'input', 'select', 'option']);
 const ATTRS = new Set(['mathvariant', 'display', 'stretchy', 'fence', 'separator', 'lspace', 'rspace', 'columnalign', 'linethickness', 'notation', 'accent', 'colspan', 'rowspan']);
 const CLASSES = new Set(['comment', 'bigger', 'flexed', 'bruch_form']);
@@ -389,6 +389,7 @@ function taskView(task, { label, backTo, stats, again, result }) {
     }, 300);
   });
 
+  let side;
   const submit = h('button', { class: 'btn primary', type: 'submit' }, 'Abgeben');
   async function send(e) {
     e.preventDefault();
@@ -399,7 +400,7 @@ function taskView(task, { label, backTo, stats, again, result }) {
     try {
       const r = await api('/api/check', { ticket: task.answer.ticket, fields });
       if (r.next) taskView(r.next, { label, backTo, stats: r.stats || stats, again, result: r.result });
-      else { banner.replaceWith(resultBanner(r.result)); submit.textContent = 'Abgegeben'; }
+      else showResult(r.result);
     } catch (err) { submit.disabled = false; submit.textContent = 'Abgeben'; alert(err.message); }
   }
   const resultBanner = res => res && (res.verdict || res.messageHtml)
@@ -408,6 +409,16 @@ function taskView(task, { label, backTo, stats, again, result }) {
         res.messageHtml ? h('div', {}, clean(res.messageHtml)) : null)
     : h('span');
   const banner = resultBanner(result);
+  // Mathebattle answers with its own solution: shown in place of the task, with the next task one click away
+  function showResult(res) {
+    const next = h('button', { class: 'btn primary', type: 'button', onclick: again }, 'Nächste Aufgabe', svg(ARROW));
+    side.replaceChildren(
+      h('div', { class: `verdict big ${res.verdict || ''}`, role: 'status' }, h('b', {}, res.verdict === 'right' ? 'Richtig!' : res.verdict === 'wrong' ? 'Leider falsch.' : 'Abgegeben.')),
+      res.messageHtml ? h('div', { class: 'question solution' }, clean(res.messageHtml)) : null,
+      next);
+    side.scrollTop = 0;
+    next.focus();
+  }
 
   // The whole task fits on one screen: no scrolling (body.fit, see route).
   show(h('div', { class: 'task' },
@@ -418,7 +429,7 @@ function taskView(task, { label, backTo, stats, again, result }) {
       h('button', { class: 'btn ghost', onclick: again }, label === 'Battle' ? 'Andere Aufgabe' : 'Neue Aufgabe')),
     h('section', { class: `stage ${fig ? 'has-fig' : ''}` },
       fig ? h('div', { class: 'figures' }, figure(fig)) : null,
-      h('div', { class: 'side' },
+      side = h('div', { class: 'side' },
         banner,
         question(text),
         ok
