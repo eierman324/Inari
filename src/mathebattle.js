@@ -44,7 +44,7 @@ export async function get(cookies, path) {
 
 const unescape1 = s => s.replace(/&quot;/g, '"').replace(/&#039;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
 // Some names come escaped twice (&amp;quot;).
-const unescape = s => unescape1(unescape1(s)).trim();
+const unescape = s => unescape1(unescape1(s)).replace(/\s+/g, ' ').trim();
 
 // The battle list on "/": one link per battle under a course heading; group battles
 // (battle_box_sub) have no end date. The teacher's name in the heading is left out on purpose.
@@ -61,4 +61,33 @@ export function parseBattles(html) {
     out.push({ id: Number(b[1]), name: unescape(b[2]), end, course, group: !end });
   }
   return out;
+}
+
+// A battle's start page (/edu_battles/start/:id): settings and task types with progress.
+// "Erstellt von" (the teacher's name) is left out on purpose.
+export function parseBattle(html) {
+  const title = unescape(html.match(/<h2>Mathebattle "([\s\S]*?)" starten<\/h2>/)?.[1] ?? '');
+  const answers = {};
+  for (const m of html.matchAll(/<p>([^<]+)<\/p>\s*<p class='answer'>\s*([\s\S]*?)\s*<\/p>/g)) answers[unescape(m[1])] = unescape(m[2]);
+  const types = [...html.matchAll(/name="content_type" value="(\d+)"[\s\S]*?<span[^>]*>\s*([\s\S]*?)\s*<\/span>[\s\S]*?richtig: (\d+)[\s\S]*?Ziel: (\d+)[\s\S]*?fehlend: (\d+)/g)]
+    .map(m => ({ id: Number(m[1]), name: unescape(m[2]), correct: Number(m[3]), goal: Number(m[4]), missing: Number(m[5]) }));
+  return {
+    title,
+    penalty: answers['Abzug bei falschem Ergebnis?'] ?? null,
+    playable: answers['Spielbar'] ?? null,
+    types,
+  };
+}
+
+// A task page (training_show, later the battle play page). The question is MathML inside
+// div.exercise_question; the answer form posts to `action` with the listed fields.
+// shortcut: questionHtml is passed through raw; the frontend must allowlist it before rendering.
+export function parseTask(html) {
+  const type = unescape(html.match(/<h3 class="typ">Typ: ([\s\S]*?)<\/h3>/)?.[1] ?? '');
+  const q = html.match(/<div class="exercise_question">([\s\S]*?)<\/div>\s*<div class="exercise_form">/);
+  const form = html.match(/<div class="exercise_form">\s*<form[^>]*action="([^"]+)"[\s\S]*?<\/form>/);
+  const fields = form ? [...form[0].matchAll(/<input[^>]*>/g)]
+    .map(m => ({ name: m[0].match(/name="([^"]+)"/)?.[1], type: m[0].match(/type="([^"]+)"/)?.[1] ?? 'text' }))
+    .filter(f => f.name && f.name !== '_csrfToken' && f.type !== 'submit') : [];
+  return { type, questionHtml: q ? q[1].trim() : null, answer: form ? { action: form[1], fields } : null };
 }

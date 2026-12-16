@@ -1,4 +1,4 @@
-import { login, get, parseBattles } from './mathebattle.js';
+import { login, get, parseBattles, parseBattle, parseTask } from './mathebattle.js';
 
 // The session cookies travel to the browser AES-GCM encrypted, so the worker keeps no state.
 async function key(env) {
@@ -32,6 +32,20 @@ export default {
         const page = await get(cookies, '/');
         if (page.status !== 200) return json({ error: 'session expired' }, 401);
         return json({ battles: parseBattles(page.html), session: await seal(env, cookies) });
+      }
+      const battle = url.pathname.match(/^\/api\/battles\/(\d+)$/);
+      if (battle && req.method === 'GET') {
+        const cookies = await open(env, req.headers.get('x-session'));
+        const page = await get(cookies, `/edu_battles/start/${battle[1]}`);
+        if (page.status !== 200) return json({ error: 'session expired' }, 401);
+        return json({ battle: parseBattle(page.html), session: await seal(env, cookies) });
+      }
+      const training = url.pathname.match(/^\/api\/training\/(\d+)$/);
+      if (training && req.method === 'GET') {
+        const cookies = await open(env, req.headers.get('x-session'));
+        const page = await get(cookies, `/edu_randomtasks/training_show/${training[1]}`);
+        if (page.status !== 200) return json({ error: 'session expired' }, 401);
+        return json({ task: parseTask(page.html), session: await seal(env, cookies) });
       }
       if (url.pathname === '/api/page' && req.method === 'GET') {
         const cookies = await open(env, req.headers.get('x-session'));

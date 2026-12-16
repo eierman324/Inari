@@ -1,7 +1,7 @@
 // Offline self-check of the worker against a fake mathebattle.de. Run: node scripts/selftest.mjs
 import assert from 'node:assert/strict';
 import worker from '../src/index.js';
-import { parseBattles } from '../src/mathebattle.js';
+import { parseBattles, parseBattle, parseTask } from '../src/mathebattle.js';
 
 const seen = [];
 globalThis.fetch = async (url, init = {}) => {
@@ -47,4 +47,19 @@ assert.deepEqual(parseBattles(sample), [
   { id: 9, name: 'Training "X"', end: null, course: 'Klasse 9b', group: true },
   { id: 5, name: 'B', end: '01.01.27', course: 'Mathe 9', group: false },
 ]);
+assert.deepEqual(parseBattle(`<h2>Mathebattle "Terme &amp; mehr" starten</h2>
+<p>Abzug bei falschem Ergebnis?</p> <p class='answer'> Nein </p> <p>Spielbar</p> <p class='answer'> von 23.09.2025, 00:00 bis 30.09.2025, 00:00 </p>
+<p>Erstellt von</p> <p class='answer'> Lehrkraft </p>
+<label><input type="radio" name="content_type" value="477" id="c"> <span style='width: 320px; '> 1 Terme aufstellen </span> <span></span> <span><em>richtig: 1</em></span> <span><em>Ziel: 2</em></span> <span><em><strong>fehlend: 1</strong></em></span></label>`), {
+  title: 'Terme & mehr', penalty: 'Nein', playable: 'von 23.09.2025, 00:00 bis 30.09.2025, 00:00',
+  types: [{ id: 477, name: '1 Terme aufstellen', correct: 1, goal: 2, missing: 1 }],
+});
+assert.deepEqual(parseTask(`<h2 class="aufgabe">Aufgabe:</h2> <h3 class="typ">Typ: Terme vereinfachen (einfach)</h3> <div></div>
+<div class="exercise_question"><p>Vereinfache: <math><mn>3</mn><mi>a</mi></math></p><p class="comment">(nur verrechnen)</p></div>
+<div class="exercise_form"><form method="post" name="eingabe_form" action="/edu_randomtasks/check"><div class="term_form"><input type="text" name="term" id="term_input"></div>
+<input type="hidden" name="rsid" value=""><input type="hidden" name="_csrfToken" value="T"><div class="submit"><input type="submit" name="submit_button" value="lösen"></div><input type="hidden" name="no_wertung" id="no_wertung" value="0"></form></div>`), {
+  type: 'Terme vereinfachen (einfach)',
+  questionHtml: '<p>Vereinfache: <math><mn>3</mn><mi>a</mi></math></p><p class="comment">(nur verrechnen)</p>',
+  answer: { action: '/edu_randomtasks/check', fields: [{ name: 'term', type: 'text' }, { name: 'rsid', type: 'hidden' }, { name: 'no_wertung', type: 'hidden' }] },
+});
 console.log('selftest ok');
