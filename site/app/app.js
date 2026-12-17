@@ -332,7 +332,7 @@ function scoreboard(c) {
     const n = r + w, pct = n ? Math.round((100 * r) / n) : null;
     return h('div', { class: 'score' },
       h('p', { class: 'eyebrow' }, label),
-      h('b', { class: 'score__pct' }, pct === null ? '–' : `${pct} %`),
+      h('b', { class: 'score__pct' }, `${pct ?? 0} %`),
       h('span', { class: 'score__sub' }, 'richtig'),
       h('div', { class: 'score__bar', 'aria-hidden': 'true' }, h('i', { style: `width:${pct ?? 0}%` })),
       h('dl', {}, h('dt', {}, 'Richtig'), h('dd', {}, r), h('dt', {}, 'Falsch'), h('dd', {}, w), h('dt', {}, 'Gesamt'), h('dd', {}, n)));

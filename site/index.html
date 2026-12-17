@@ -49,6 +49,7 @@
   .zahl .t-label, .zahl .t-small { color: var(--muted); }
   .zahl b { font-variant-numeric: tabular-nums; }
   .zahl__dot { display: inline-block; width: 8px; height: 8px; margin-right: var(--s-2); border-radius: 50%; background: #3ecf8e; vertical-align: 1px; }
+  .zahl__pair { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-4); }
   .zahl__dot.off { background: var(--muted); }
   .zahl__bar { display: block; height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
   .zahl__bar i { display: block; width: 0; height: 100%; background: var(--accent); transition: width .8s cubic-bezier(.2, .8, .2, 1); }
@@ -278,10 +279,10 @@
         <p>Jede Antwort, die über MathePeace abgegeben wurde, so wie MatheBattle sie bewertet hat. „KI“ heißt: „Battle lösen“ hat das Ergebnis eingetragen. Die Zahlen laufen live mit.</p>
       </div>
       <div class="zahlen" data-stats>
-        <div class="zahl"><span class="t-label">User</span><b class="t-stat" data-k="users">–</b><span class="t-small"><i class="zahl__dot" aria-hidden="true"></i><span data-k="online">–</span> online</span><span class="t-small"><i class="zahl__dot off" aria-hidden="true"></i><span data-k="offline">–</span> offline</span></div>
-        <div class="zahl"><span class="t-label">Aufgaben abgegeben</span><b class="t-stat" data-k="all">–</b><span class="t-small" data-k="allSub"></span></div>
-        <div class="zahl"><span class="t-label">KI richtig</span><b class="t-stat" data-k="aiPct">–</b><span class="zahl__bar" aria-hidden="true"><i data-bar="ai"></i></span><span class="t-small" data-k="aiSub"></span></div>
-        <div class="zahl"><span class="t-label">Menschen richtig</span><b class="t-stat" data-k="huPct">–</b><span class="zahl__bar" aria-hidden="true"><i data-bar="hu"></i></span><span class="t-small" data-k="huSub"></span></div>
+        <div class="zahl"><span class="t-label">User</span><b class="t-stat" data-k="users">0</b><span class="t-small zahl__pair"><span><i class="zahl__dot" aria-hidden="true"></i><span data-k="online">0</span> online</span><span><i class="zahl__dot off" aria-hidden="true"></i><span data-k="offline">0</span> offline</span></span></div>
+        <div class="zahl"><span class="t-label">Aufgaben abgegeben</span><b class="t-stat" data-k="all">0</b><span class="t-small" data-k="allSub"></span></div>
+        <div class="zahl"><span class="t-label">KI richtig</span><b class="t-stat" data-k="aiPct">0 %</b><span class="zahl__bar" aria-hidden="true"><i data-bar="ai"></i></span><span class="t-small" data-k="aiSub"></span></div>
+        <div class="zahl"><span class="t-label">Menschen richtig</span><b class="t-stat" data-k="huPct">0 %</b><span class="zahl__bar" aria-hidden="true"><i data-bar="hu"></i></span><span class="t-small" data-k="huSub"></span></div>
       </div>
       <p class="t-lead zahlen__verdict" data-k="verdict" aria-live="polite"></p>
     </div>
@@ -426,9 +427,9 @@ document.addEventListener('click', e => {
     set('users', nf.format(c.users)); set('online', nf.format(c.online)); set('offline', nf.format(c.offline));
     set('all', nf.format(ai + hu));
     set('allSub', `${nf.format(ai)} von der KI, ${nf.format(hu)} von Menschen`);
-    set('aiPct', pa === null ? '–' : `${pa} %`);
+    set('aiPct', `${pa ?? 0} %`);
     set('aiSub', `${nf.format(c.ai_right)} richtig, ${nf.format(c.ai_wrong)} falsch`);
-    set('huPct', ph === null ? '–' : `${ph} %`);
+    set('huPct', `${ph ?? 0} %`);
     set('huSub', `${nf.format(c.human_right)} richtig, ${nf.format(c.human_wrong)} falsch`);
     document.querySelector('[data-bar="ai"]').style.width = `${pa ?? 0}%`;
     document.querySelector('[data-bar="hu"]').style.width = `${ph ?? 0}%`;
