@@ -6,6 +6,9 @@
   "assets": { "directory": "./site", "binding": "ASSETS" },
   "routes": [{ "pattern": "mathepeace.eierman.cc", "custom_domain": true }],
   "d1_databases": [{ "binding": "DB", "database_name": "mathepeace", "database_id": "964d058a-9191-4e60-815f-3abfd3a96297", "migrations_dir": "migrations" }],
+  // support tickets (src/tickets.js); the bot token and RELAY_SECRET are secrets
+  "keep_vars": true, // dashboard vars stay
+  "vars": { "DISCORD_PUBLIC_KEY": "0f7fa7c699eb5402fd8a0e5f2f8532485228e2b1bd90ed9894247cc4629d1bd6" },
   // login links per IP and minute, so nobody mails strangers through us
   "ratelimits": [{ "name": "MAIL_LIMIT", "namespace_id": "1001", "simple": { "limit": 5, "period": 60 } }]
 }
