@@ -1,0 +1,75 @@
+/* MathePeace look: the landing page's style (assets/system.css, round, tonal buttons), shared by the app and the legal pages.
+   Load it after a page's own CSS. Values come from the landing page's :root and system.css. */
+:root {
+  --bg: #0b0d12; --bg-2: #0b0d12; --surface: #151922; --surface-2: #1c212c;
+  --ink: #eef2f8; --muted: #959eb0; --faint: #6f788c;
+  --accent: #7aa2f7; --accent-deep: #5479d8; --accent-ink: #081022; --accent-rgb: 122, 162, 247;
+  --line: color-mix(in oklab, var(--ink) 11%, transparent); --line-2: color-mix(in oklab, var(--ink) 20%, transparent);
+  --tint: color-mix(in oklab, var(--ink) 8%, var(--bg)); --tint-2: color-mix(in oklab, var(--ink) 14%, var(--bg));
+  --glow: rgba(122, 162, 247, .25);
+  --r: 24px; --r-md: 16px; --r-sm: 10px;
+  --ease: cubic-bezier(.2, .8, .2, 1);
+  color-scheme: dark;
+}
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.55 "Reddit Sans", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+body::before { display: none; }
+a { color: var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+
+/* type: display weight 500, tight tracking */
+h1, h2, h3 { font-weight: 500; letter-spacing: -.03em; text-wrap: balance; }
+h1 { letter-spacing: -.04em; line-height: 1.04; }
+h1 em { font-style: normal; color: var(--accent); }
+
+/* top bar: flat ground, hairline */
+.bar { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: 12px; height: 64px; padding: 0 clamp(16px, 4vw, 40px);
+  background: var(--bg); backdrop-filter: none; border-bottom: 1px solid var(--line); }
+.logo { display: inline-flex; align-items: center; gap: 8px; color: var(--ink); text-decoration: none; font: 500 22px/1 "Reddit Sans", system-ui, sans-serif; letter-spacing: -.02em; }
+.logo svg { width: 22px; height: 22px; color: var(--accent); }
+.logo small { font-size: 12px; font-weight: 500; letter-spacing: 0; color: var(--muted); padding: 3px 8px; border-radius: 999px; border: 0; background: var(--tint); }
+.avatar { background: var(--accent); color: var(--accent-ink); }
+
+/* buttons: solid accent pill, tinted secondary without outline */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 44px; padding: 0 20px; border-radius: 999px; border: 0;
+  background: var(--tint); color: var(--ink); font: 500 16px/1 "Reddit Sans", system-ui, sans-serif; text-decoration: none; cursor: pointer; box-shadow: none;
+  transition: background-color .18s var(--ease), color .18s var(--ease), transform .15s var(--ease); }
+.btn:hover { background: var(--tint-2); border-color: transparent; transform: none; }
+.btn:active { transform: translateY(1px) scale(.985); }
+.btn.primary, .btn.primary:not(:disabled):hover { background: var(--accent); color: var(--accent-ink); box-shadow: none; animation: none; }
+.btn.primary:hover { background: color-mix(in oklab, var(--accent) 86%, var(--ink)); }
+.btn.ghost { background: transparent; height: 36px; padding: 0 14px; font-size: 14px; }
+.btn.ghost:hover { background: var(--tint); }
+.btn.sm { height: 36px; padding: 0 16px; font-size: 14px; }
+.back { color: var(--muted); text-decoration: none; }
+.back:hover { color: var(--ink); }
+
+/* fields */
+.input input, .search input, .answer__fields input { background: var(--surface); border: 1px solid var(--line); }
+.input input:focus, .search input:focus, .answer__fields input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--glow); }
+
+/* boxes: flat card ground, hairline, radius 24 */
+.login, .battle-head, .stat, .card, .type, .empty, .chips, .fact, .modal, .verdict-box { box-shadow: none; }
+.login { background: var(--surface); border-color: var(--line); border-radius: var(--r); }
+.login__brand { background: linear-gradient(165deg, #4a6aa8 0%, #22345a 48%, var(--surface) 100%); }
+.stat, .card { background: var(--surface); border-color: var(--line); border-radius: var(--r); }
+.type { background: var(--surface); border-color: var(--line); border-radius: var(--r-md); }
+.type:hover { background: var(--surface-2); border-color: var(--line-2); transform: none; }
+.card:hover { transform: translateY(-2px); border-color: var(--line-2); box-shadow: none; }
+.card.is-open { background: var(--surface); border-color: rgba(var(--accent-rgb), .45); }
+.card.is-open:hover { border-color: var(--accent); box-shadow: none; }
+.card::before, .type::before { display: none; }
+.battle-head { border-radius: var(--r); border-color: var(--line); background: linear-gradient(165deg, rgba(74, 106, 168, .5), var(--surface) 60%); }
+.chips { background: var(--surface); border-color: var(--line); }
+.chip-ind { background: var(--tint-2); box-shadow: none; }
+.fact { background: var(--tint); border-color: transparent; }
+.pill { border-color: var(--line-2); font-weight: 500; }
+.stat b, .ring b { font-weight: 500; }
+.ring { background: radial-gradient(closest-side, var(--surface) 80%, transparent 81% 100%), conic-gradient(var(--accent) calc(var(--p) * 1%), var(--tint-2) 0); }
+.ring.done { background: radial-gradient(closest-side, var(--surface) 80%, transparent 81% 100%), conic-gradient(var(--ok) 100%, var(--tint-2) 0); }
+.card__name, .type__name { font-weight: 500; }
+
+/* footer shared by the legal pages */
+.foot { max-width: 1180px; margin: 0 auto; padding: 28px clamp(16px, 4vw, 40px) 40px; display: flex; flex-wrap: wrap; gap: 12px 24px; justify-content: space-between; color: var(--faint); font-size: 13px; border-top: 1px solid var(--line); }
+.foot nav { display: flex; gap: 20px; }
+.foot a { color: var(--muted); text-decoration: none; }
+.foot a:hover { color: var(--ink); }

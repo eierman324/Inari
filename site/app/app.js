@@ -429,7 +429,7 @@ function taskView(task, { label, backTo, stats, again, result }) {
     next.focus();
   }
 
-  // The whole task fits on one screen: no scrolling (body.fit, see route).
+  // The whole task fits on one screen: no scrolling (body:has(.task) in app.css).
   show(h('div', { class: 'task' },
     h('div', { class: 'task__top' },
       back('Zurück', backTo),
@@ -460,7 +460,6 @@ async function route() {
   document.documentElement.dataset.dir = d < lastDepth ? 'back' : 'forward';
   lastDepth = d;
   swipe = null;
-  document.body.classList.toggle('fit', d === 2 && !!(creds() || sessionStorage.getItem(SESSION)));
   if (!creds() && !sessionStorage.getItem(SESSION)) return loginView();
   const name = creds()?.username || '';
   who.textContent = name; avatar.textContent = name.slice(0, 1).toUpperCase(); userBox.hidden = false;
