@@ -117,7 +117,7 @@ assert.equal(parseResult(`<h2>Richtig !</h2> <div id='response'><h4>Lösung:</h4
   const { DatabaseSync } = await import('node:sqlite');
   const { readFileSync } = await import('node:fs');
   const db = new DatabaseSync(':memory:');
-  db.exec(readFileSync(new URL('../migrations/0001_accounts.sql', import.meta.url), 'utf8'));
+  for (const m of ['0001_accounts', '0002_stats']) db.exec(readFileSync(new URL(`../migrations/${m}.sql`, import.meta.url), 'utf8'));
   const stmt = (sql, args = []) => ({
     bind: (...a) => stmt(sql, a),
     first: async col => { const r = db.prepare(sql).get(...args); return col ? r?.[col] ?? null : r ?? null; },
@@ -155,7 +155,7 @@ assert.equal(parseResult(`<h2>Richtig !</h2> <div id='response'><h4>Lösung:</h4
   let r = await oauth('google');
   assert.equal(r.headers.get('location'), '/app/');
   const g = mp(r);
-  assert.deepEqual(await (await me(g)).json(), { email: 'a@x.de', providers: ['google'], accounts: [] });
+  assert.deepEqual(await (await me(g)).json(), { email: 'a@x.de', providers: ['google'], accounts: [], stats: { ai_right: 0, ai_wrong: 0, human_right: 0, human_wrong: 0 } });
   assert.equal((await me('mp=a.b')).status, 401);
 
   // unverified Discord e-mail: refused, nothing linked
@@ -248,8 +248,19 @@ assert.equal(parseResult(`<h2>Richtig !</h2> <div id='response'><h4>Lösung:</h4
   db.prepare('INSERT INTO mb_accounts VALUES (?, ?, ?, 0)').run(copy, otherId, row.secret);
   assert.equal((await call(`/api/accounts/${copy}/login`, { method: 'POST', headers: { cookie: other } })).status, 502);
 
+  // statistics: every verdict counts for everyone and for the signed-in user, AI and human apart
+  const ticket = (await (await call('/api/training/478', { headers: { 'x-session': session } })).json()).task.answer.ticket;
+  const check = (c, ai) => call('/api/check', { method: 'POST', headers: { 'x-session': session, cookie: c }, body: JSON.stringify({ ticket, fields: { term: '1' }, ai }) });
+  for (const [c, ai] of [[g, true], [g, false], ['', true], [g, 'yes']]) assert.equal((await check(c, ai)).status, 200);
+  assert.deepEqual({ ...await (await call('/api/stats?id=' + crypto.randomUUID())).json() }, { live: 1, ai_right: 0, ai_wrong: 2, human_right: 0, human_wrong: 2 });
+  assert.deepEqual((await (await me(g)).json()).stats, { ai_right: 0, ai_wrong: 1, human_right: 0, human_wrong: 2 });
+  await call('/api/stats?id=../../x'); // not an id: not stored
+  db.prepare('UPDATE presence SET seen = 0').run();
+  assert.equal((await (await call('/api/stats')).json()).live, 0, 'gone after two minutes');
+
   // deleting the account removes everything and ends every session
   assert.equal((await call('/api/me', { method: 'DELETE', headers: { cookie: g } })).status, 200);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM counters WHERE scope != ''").get().n, 0, 'own statistics go with the account');
   for (const c of [g, d, e]) assert.equal((await me(c)).status, 401);
   assert.equal(db.prepare('SELECT COUNT(*) AS n FROM mb_accounts WHERE user_id != ?').get(otherId).n, 0);
   assert.equal(db.prepare('SELECT COUNT(*) AS n FROM identities WHERE user_id != ?').get(otherId).n, 0);

@@ -326,6 +326,23 @@ function pickerView(me) {
     me.accounts.length ? h('a', { class: 'btn', href: '#/konto' }, 'Konten verwalten') : null));
 }
 
+// Right and wrong answers of the AI ("Battle lösen") and of the user, side by side.
+function scoreboard(c) {
+  const side = (label, r, w) => {
+    const n = r + w, pct = n ? Math.round((100 * r) / n) : null;
+    return h('div', { class: 'score' },
+      h('p', { class: 'eyebrow' }, label),
+      h('b', { class: 'score__pct' }, pct === null ? '–' : `${pct} %`),
+      h('span', { class: 'score__sub' }, 'richtig'),
+      h('div', { class: 'score__bar', 'aria-hidden': 'true' }, h('i', { style: `width:${pct ?? 0}%` })),
+      h('dl', {}, h('dt', {}, 'Richtig'), h('dd', {}, r), h('dt', {}, 'Falsch'), h('dd', {}, w), h('dt', {}, 'Gesamt'), h('dd', {}, n)));
+  };
+  const all = c.ai_right + c.ai_wrong + c.human_right + c.human_wrong;
+  return h('div', {},
+    h('div', { class: 'scores' }, side('KI', c.ai_right, c.ai_wrong), side('Du selbst', c.human_right, c.human_wrong)),
+    h('p', { class: 'fine' }, all ? `${all} Aufgaben über MathePeace abgegeben, davon ${c.ai_right + c.human_right} richtig.` : 'Noch keine Aufgabe über MathePeace abgegeben.'));
+}
+
 // The account page, always reachable from the user at the top right.
 const WAYS = { google: 'Google', discord: 'Discord', email: 'E-Mail-Link' };
 const wayIcon = k => document.getElementById('t-login').content.querySelector(k === 'email' ? '#mail-open svg' : `a[href="/auth/${k}"] svg`).cloneNode(true);
@@ -357,6 +374,8 @@ function settingsView(me) {
       h('span', { class: 'row__main' }, label),
       h('span', { class: 'tag' + (me.providers.includes(k) ? ' on' : '') }, me.providers.includes(k) ? 'Verbunden' : 'Nicht genutzt')))),
     h('p', { class: 'fine' }, 'Google, Discord und E-Mail-Link mit derselben bestätigten Adresse landen automatisch in diesem Konto.'),
+    h('h2', {}, 'Deine Statistik'),
+    scoreboard(me.stats),
     err,
     h('div', { class: 'acc-foot' },
       h('button', { class: 'btn', type: 'button', onclick: signOut }, 'Abmelden'),
@@ -727,7 +746,7 @@ async function solveView(id, picked) {
     submit.textContent = 'Wird geprüft …';
     const fields = {};
     for (const el of visible) if (el.name && el.offsetParent !== null) fields[el.name] = el.value;
-    const res = (await api('/api/check', { ticket: task.answer.ticket, fields })).result || {};
+    const res = (await api('/api/check', { ticket: task.answer.ticket, fields, ai: true })).result || {};
     const ok = res.verdict === 'right';
     const verdict = h('div', { class: `verdict big ${res.verdict || ''}`, role: 'status' }, h('b', {}, ok ? 'Richtig!' : res.verdict === 'wrong' ? 'Leider falsch.' : 'Abgegeben.'));
     submit.replaceWith(verdict);
@@ -990,3 +1009,8 @@ addEventListener('resize', pinBack);
 new MutationObserver(() => requestAnimationFrame(pinBack)).observe(view, { childList: true });
 addEventListener('hashchange', route);
 route();
+// counts this tab as "live" on the landing page: a random id, no account
+const LIVE = sessionStorage.getItem('mp_live') || crypto.randomUUID();
+sessionStorage.setItem('mp_live', LIVE);
+const ping = () => document.hidden || fetch(`/api/stats?id=${LIVE}`).catch(() => {});
+ping(); setInterval(ping, 45_000);

@@ -571,3 +571,15 @@ body:has(.task) .app-legal { display: none; }
   .train { padding: 0 10px; }
   .battle-cta .btn { flex: 1; justify-content: center; }
 }
+
+/* account page: AI and the user side by side */
+.scores { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+.score { padding: 18px 20px; border-radius: var(--r); background: linear-gradient(180deg, var(--surface), var(--bg-2)); border: 1px solid var(--line); }
+.score .eyebrow { margin: 0 0 8px; }
+.score__pct { font-size: 34px; line-height: 1; letter-spacing: -.03em; font-weight: 650; }
+.score__sub { margin-left: 6px; font-size: 13px; color: var(--muted); }
+.score__bar { height: 6px; margin: 14px 0; border-radius: 3px; background: var(--line); overflow: hidden; }
+.score__bar i { display: block; height: 100%; background: var(--accent); }
+.score dl { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; margin: 0; font-size: 14px; }
+.score dt { color: var(--muted); }
+.score dd { margin: 0; font-variant-numeric: tabular-nums; text-align: right; }

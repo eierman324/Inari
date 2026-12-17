@@ -1,5 +1,6 @@
 // MathePeace accounts: sign in with Google, Discord or a link by e-mail. All three land on the same account
 // when they share a verified e-mail. An account keeps several Mathebattle logins, sealed with CRED_KEY.
+import { counts } from './stats.js';
 import { login } from './mathebattle.js';
 import { seal, open } from './crypto.js';
 import { human } from './turnstile.js';
@@ -66,7 +67,7 @@ const codePage = (email, code) => new Response(`<!doctype html>
 <p class="code" aria-label="Code ${code.split('').join(' ')}">${code.slice(0, 3)} ${code.slice(3)}</p>
 <p class="stand">Der Code gilt so lange wie der Link, höchstens ${MAIL_MIN} Minuten. Gib ihn nur ein, wenn du die Anmeldung selbst gestartet hast, und nenne ihn niemandem.</p>
 </main></body></html>`, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'referrer-policy': 'no-referrer' } });
-async function userId(env, req) {
+export async function userId(env, req) {
   const s = await open(env, cookie(req, 'mp'), { aad: 'user' }).catch(() => null);
   if (!s || s.exp < Date.now()) return null;
   return env.DB.prepare('SELECT id FROM users WHERE id = ?').bind(s.uid).first('id');
@@ -170,10 +171,11 @@ export async function accounts(req, env, url) {
     const { results } = await env.DB.prepare('SELECT id, secret FROM mb_accounts WHERE user_id = ? ORDER BY created_at').bind(uid).all();
     const list = await Promise.all(results.map(async a => ({ id: a.id, username: (await open(env, a.secret, credOpts(uid, a.id))).username })));
     const ways = await env.DB.prepare('SELECT DISTINCT provider FROM identities WHERE user_id = ?').bind(uid).all();
-    return json({ email, providers: ways.results.map(w => w.provider).sort(), accounts: list });
+    return json({ email, providers: ways.results.map(w => w.provider).sort(), accounts: list, stats: await counts(env, uid) });
   }
   if (p === '/api/me' && m === 'DELETE') {
     await env.DB.batch(['mb_accounts', 'identities'].map(t => env.DB.prepare(`DELETE FROM ${t} WHERE user_id = ?`).bind(uid))
+      .concat(env.DB.prepare('DELETE FROM counters WHERE scope = ?').bind(uid))
       .concat(env.DB.prepare('DELETE FROM users WHERE id = ?').bind(uid)));
     return json({ ok: true }, 200, { 'set-cookie': setCookie('mp', '', 0) });
   }

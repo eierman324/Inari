@@ -43,6 +43,18 @@
 <script src="assets/backgrounds/backgrounds.js"></script>
 <script>document.documentElement.classList.add('mo-js');setTimeout(()=>document.documentElement.classList.add('mo-safe'),2500)</script>
 <style>
+  /* KI gegen Mensch: four figures, then who is ahead */
+  .zahlen { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s-4); }
+  .zahl { display: grid; align-content: start; gap: var(--s-2); padding: var(--s-5); border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surface); }
+  .zahl .t-label, .zahl .t-small { color: var(--muted); }
+  .zahl b { font-variant-numeric: tabular-nums; }
+  .zahl__dot { display: inline-block; width: 8px; height: 8px; margin-right: var(--s-2); border-radius: 50%; background: #3ecf8e; vertical-align: 1px; }
+  .zahl__bar { display: block; height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
+  .zahl__bar i { display: block; width: 0; height: 100%; background: var(--accent); transition: width .8s cubic-bezier(.2, .8, .2, 1); }
+  .zahlen__verdict { margin-top: var(--s-5); }
+  @media (max-width: 1023px) { .zahlen { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 479px) { .zahlen { grid-template-columns: minmax(0, 1fr); } }
+  @media (prefers-reduced-motion: reduce) { .zahl__bar i { transition: none; } }
   /* hero collage: the solve view cut by the frame, the Battle-lösen card over its lower left */
   .hero__art > .ly-piece--note { left: var(--s-6); bottom: var(--s-6); width: 300px; z-index: 2; }
   .hero__art .mp-win { --mp-cut: var(--ly-cut-room); }
@@ -258,6 +270,22 @@
     </div>
   </section>
 
+  <section class="section" id="zahlen" aria-labelledby="zahlen-h">
+    <div class="wrap">
+      <div class="section-head">
+        <h2 id="zahlen-h">KI gegen Mensch</h2>
+        <p>Jede Antwort, die über MathePeace abgegeben wurde, so wie MatheBattle sie bewertet hat. „KI“ heißt: „Battle lösen“ hat das Ergebnis eingetragen. Die Zahlen laufen live mit.</p>
+      </div>
+      <div class="zahlen" data-stats>
+        <div class="zahl"><span class="t-label"><i class="zahl__dot" aria-hidden="true"></i>gerade online</span><b class="t-stat" data-k="live">–</b><span class="t-small">auf der Seite oder in der App</span></div>
+        <div class="zahl"><span class="t-label">Aufgaben abgegeben</span><b class="t-stat" data-k="all">–</b><span class="t-small" data-k="allSub"></span></div>
+        <div class="zahl"><span class="t-label">KI richtig</span><b class="t-stat" data-k="aiPct">–</b><span class="zahl__bar" aria-hidden="true"><i data-bar="ai"></i></span><span class="t-small" data-k="aiSub"></span></div>
+        <div class="zahl"><span class="t-label">Menschen richtig</span><b class="t-stat" data-k="huPct">–</b><span class="zahl__bar" aria-hidden="true"><i data-bar="hu"></i></span><span class="t-small" data-k="huSub"></span></div>
+      </div>
+      <p class="t-lead zahlen__verdict" data-k="verdict" aria-live="polite"></p>
+    </div>
+  </section>
+
   <section class="section ground-surface" id="frei" data-moment="iris-opens" data-moment-opts='{"from": "base"}' aria-labelledby="frei-h">
     <div class="wrap">
       <div class="grid grid--top">
@@ -380,6 +408,36 @@ document.addEventListener('click', e => {
   scrollTo({ top, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   history.pushState(null, '', a.getAttribute('href'));
 });
+</script>
+<script>
+// "KI gegen Mensch": live visitors and right/wrong answers. This tab counts as live under a random id, no account.
+(() => {
+  const box = document.querySelector('[data-stats]'); if (!box) return;
+  const id = sessionStorage.getItem('mp_live') || crypto.randomUUID();
+  sessionStorage.setItem('mp_live', id);
+  const nf = new Intl.NumberFormat('de-DE'), set = (k, v) => { document.querySelector(`[data-k="${k}"]`).textContent = v; };
+  const pct = (r, w) => (r + w ? Math.round((100 * r) / (r + w)) : null);
+  async function load() {
+    if (document.hidden) return;
+    const c = await fetch(`/api/stats?id=${id}`).then(r => r.json()).catch(() => null);
+    if (!c) return;
+    const ai = c.ai_right + c.ai_wrong, hu = c.human_right + c.human_wrong, pa = pct(c.ai_right, c.ai_wrong), ph = pct(c.human_right, c.human_wrong);
+    set('live', nf.format(c.live));
+    set('all', nf.format(ai + hu));
+    set('allSub', `${nf.format(ai)} von der KI, ${nf.format(hu)} von Menschen`);
+    set('aiPct', pa === null ? '–' : `${pa} %`);
+    set('aiSub', `${nf.format(c.ai_right)} richtig, ${nf.format(c.ai_wrong)} falsch`);
+    set('huPct', ph === null ? '–' : `${ph} %`);
+    set('huSub', `${nf.format(c.human_right)} richtig, ${nf.format(c.human_wrong)} falsch`);
+    document.querySelector('[data-bar="ai"]').style.width = `${pa ?? 0}%`;
+    document.querySelector('[data-bar="hu"]').style.width = `${ph ?? 0}%`;
+    const d = pa - ph;
+    set('verdict', pa === null || ph === null ? '' : d === 0 ? 'KI und Menschen liegen gleichauf.'
+      : `${d > 0 ? 'Die KI' : 'Die Menschen'} liegen ${Math.abs(d)} Prozentpunkte vorn. Falsch: KI ${nf.format(c.ai_wrong)}, Menschen ${nf.format(c.human_wrong)}.`.replace('Die KI liegen', 'Die KI liegt'));
+  }
+  load(); setInterval(load, 30000);
+  document.addEventListener('visibilitychange', load);
+})();
 </script>
 <script type="module" src="assets/system.js"></script>
 <script type="module" src="assets/motion/motion.js"></script>
