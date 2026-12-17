@@ -45,18 +45,22 @@
 <style>
   /* KI gegen Mensch: four figures, then who is ahead */
   .zahlen { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s-4); }
-  .zahl { display: grid; align-content: start; gap: var(--s-2); padding: var(--s-5); border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surface); }
+  /* label, number, bar, pair: four rows shared by all tiles, so a wrapped label never pushes one tile's bar out of line */
+  .zahl { display: grid; grid-row: span 4; grid-template-rows: subgrid; align-items: end; gap: var(--s-2); padding: var(--s-5); border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surface); }
   .zahl .t-label, .zahl .t-small { color: var(--muted); }
   .zahl b { font-variant-numeric: tabular-nums; }
-  .zahl__dot { display: inline-block; width: 8px; height: 8px; margin-right: var(--s-2); border-radius: 50%; background: #3ecf8e; vertical-align: 1px; }
+  .zahl__dot { display: inline-block; width: 8px; height: 8px; margin-right: var(--s-2); border-radius: 50%; vertical-align: 1px; }
   .zahl__pair { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-4); }
-  .zahl__dot.off { background: var(--muted); }
-  .zahl__bar { display: block; height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
-  .zahl__bar i { display: block; width: 0; height: 100%; background: var(--accent); transition: width .8s cubic-bezier(.2, .8, .2, 1); }
+  .zahl .on, .zahl .ok { background: #3ecf8e; }
+  .zahl .off { background: var(--muted); }
+  .zahl[data-t="all"] .off, .zahl[data-t="hu"] .off, .zahl[data-t="ai"] .off { background: #f7768e; }
+  /* vs bar: first value from the left, second from the right, a gap between them */
+  .zahl__vs { display: flex; gap: 3px; height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
+  .zahl__vs i { display: block; height: 100%; width: 0; transition: width .8s cubic-bezier(.2, .8, .2, 1); }
   .zahlen__verdict { margin-top: var(--s-5); }
   @media (max-width: 1023px) { .zahlen { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   @media (max-width: 479px) { .zahlen { grid-template-columns: minmax(0, 1fr); } }
-  @media (prefers-reduced-motion: reduce) { .zahl__bar i { transition: none; } }
+  @media (prefers-reduced-motion: reduce) { .zahl__vs i { transition: none; } }
   /* hero collage: the solve view cut by the frame, the Battle-lösen card over its lower left */
   .hero__art > .ly-piece--note { left: var(--s-6); bottom: var(--s-6); width: 300px; z-index: 2; }
   .hero__art .mp-win { --mp-cut: var(--ly-cut-room); }
@@ -279,10 +283,10 @@
         <p>Jede Antwort, die über MathePeace abgegeben wurde, so wie MatheBattle sie bewertet hat. „KI“ heißt: „Battle lösen“ hat das Ergebnis eingetragen. Die Zahlen laufen live mit.</p>
       </div>
       <div class="zahlen" data-stats>
-        <div class="zahl"><span class="t-label">User</span><b class="t-stat" data-k="users">0</b><span class="t-small zahl__pair"><span><i class="zahl__dot" aria-hidden="true"></i><span data-k="online">0</span> online</span><span><i class="zahl__dot off" aria-hidden="true"></i><span data-k="offline">0</span> offline</span></span></div>
-        <div class="zahl"><span class="t-label">Aufgaben abgegeben</span><b class="t-stat" data-k="all">0</b><span class="t-small" data-k="allSub"></span></div>
-        <div class="zahl"><span class="t-label">KI richtig</span><b class="t-stat" data-k="aiPct">0 %</b><span class="zahl__bar" aria-hidden="true"><i data-bar="ai"></i></span><span class="t-small" data-k="aiSub"></span></div>
-        <div class="zahl"><span class="t-label">Menschen richtig</span><b class="t-stat" data-k="huPct">0 %</b><span class="zahl__bar" aria-hidden="true"><i data-bar="hu"></i></span><span class="t-small" data-k="huSub"></span></div>
+        <div class="zahl" data-t="users"><span class="t-label">User</span><b class="t-stat" data-n>0</b><span class="zahl__vs" aria-hidden="true"><i class="on"></i><i class="off"></i></span><span class="t-small zahl__pair"><span><i class="zahl__dot on" aria-hidden="true"></i><span data-a>0</span> online</span><span><i class="zahl__dot off" aria-hidden="true"></i><span data-b>0</span> offline</span></span></div>
+        <div class="zahl" data-t="all"><span class="t-label">Aufgaben abgegeben</span><b class="t-stat" data-n>0</b><span class="zahl__vs" aria-hidden="true"><i class="ok"></i><i class="off"></i></span><span class="t-small zahl__pair"><span><i class="zahl__dot ok" aria-hidden="true"></i><span data-a>0</span> richtig</span><span><i class="zahl__dot off" aria-hidden="true"></i><span data-b>0</span> falsch</span></span></div>
+        <div class="zahl" data-t="hu"><span class="t-label">Von Menschen abgegeben</span><b class="t-stat" data-n>0</b><span class="zahl__vs" aria-hidden="true"><i class="ok"></i><i class="off"></i></span><span class="t-small zahl__pair"><span><i class="zahl__dot ok" aria-hidden="true"></i><span data-a>0</span> richtig</span><span><i class="zahl__dot off" aria-hidden="true"></i><span data-b>0</span> falsch</span></span></div>
+        <div class="zahl" data-t="ai"><span class="t-label">Von der KI abgegeben</span><b class="t-stat" data-n>0</b><span class="zahl__vs" aria-hidden="true"><i class="ok"></i><i class="off"></i></span><span class="t-small zahl__pair"><span><i class="zahl__dot ok" aria-hidden="true"></i><span data-a>0</span> richtig</span><span><i class="zahl__dot off" aria-hidden="true"></i><span data-b>0</span> falsch</span></span></div>
       </div>
       <p class="t-lead zahlen__verdict" data-k="verdict" aria-live="polite"></p>
     </div>
@@ -424,15 +428,18 @@ document.addEventListener('click', e => {
     const c = await fetch(`/api/stats?id=${id}`).then(r => r.json()).catch(() => null);
     if (!c) return;
     const ai = c.ai_right + c.ai_wrong, hu = c.human_right + c.human_wrong, pa = pct(c.ai_right, c.ai_wrong), ph = pct(c.human_right, c.human_wrong);
-    set('users', nf.format(c.users)); set('online', nf.format(c.online)); set('offline', nf.format(c.offline));
-    set('all', nf.format(ai + hu));
-    set('allSub', `${nf.format(ai)} von der KI, ${nf.format(hu)} von Menschen`);
-    set('aiPct', `${pa ?? 0} %`);
-    set('aiSub', `${nf.format(c.ai_right)} richtig, ${nf.format(c.ai_wrong)} falsch`);
-    set('huPct', `${ph ?? 0} %`);
-    set('huSub', `${nf.format(c.human_right)} richtig, ${nf.format(c.human_wrong)} falsch`);
-    document.querySelector('[data-bar="ai"]').style.width = `${pa ?? 0}%`;
-    document.querySelector('[data-bar="hu"]').style.width = `${ph ?? 0}%`;
+    const tile = (t, x, y) => {
+      const el = box.querySelector(`[data-t="${t}"]`), [l, r] = el.querySelectorAll('.zahl__vs i');
+      el.querySelector('[data-n]').textContent = nf.format(x + y);
+      el.querySelector('[data-a]').textContent = nf.format(x);
+      el.querySelector('[data-b]').textContent = nf.format(y);
+      l.style.width = x + y ? `${(100 * x) / (x + y)}%` : '0';
+      r.style.width = x + y ? `${(100 * y) / (x + y)}%` : '0';
+    };
+    tile('users', c.online, c.offline);
+    tile('all', c.ai_right + c.human_right, c.ai_wrong + c.human_wrong);
+    tile('hu', c.human_right, c.human_wrong);
+    tile('ai', c.ai_right, c.ai_wrong);
     const d = pa - ph;
     set('verdict', pa === null || ph === null ? '' : d === 0 ? 'KI und Menschen liegen gleichauf.'
       : `${d > 0 ? 'Die KI' : 'Die Menschen'} liegen ${Math.abs(d)} Prozentpunkte vorn. Falsch: KI ${nf.format(c.ai_wrong)}, Menschen ${nf.format(c.human_wrong)}.`.replace('Die KI liegen', 'Die KI liegt'));
