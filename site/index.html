@@ -36,6 +36,7 @@
   --display-tracking-xl: -0.04em;
 }
 </style>
+<link rel="stylesheet" href="mock.css?v=2">
 <link rel="stylesheet" href="assets/ui/base.css">
 <link rel="stylesheet" href="assets/ui/window/fragment.css">
 <link rel="stylesheet" href="assets/ui/doc/fragment.css">
@@ -143,29 +144,25 @@
         <p class="hero__lead">MathePeace ist eine neue Oberfläche für dein Mathebattle-Konto. Deine Battles auf einer ruhigen Seite, jede Aufgabe auf einem Bildschirm und auf Knopfdruck ein Lösungsweg von der KI. Abgeben tust du selbst. Kostenlos und Source-available.</p>
         <div class="btn-row"><a class="btn btn--primary" href="/app/">App öffnen<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a><a class="btn btn--secondary" href="https://github.com/eierman324/MathePeace">Code auf GitHub</a></div>
       </div>
-      <div class="hero__media span-6 start-7" data-fx="grain-gradient" data-fx-seed="7" role="img" aria-label="MathePeace erklärt auf Knopfdruck den Lösungsweg einer linearen Gleichung">
-        <div class="stage stage--fade-b"><div class="at-corner to-edge" style="--ax:48px;--ay:56px" aria-hidden="true">
-          <div class="ui ui-doc" data-ui="doc">
-            <article class="ui-doc__page">
-              <div class="ui-doc__label">Lösungsweg erklären · Lineare Gleichungen</div>
-              <div class="ui-doc__title">Löse nach x auf: 3(x − 2) = 2x + 7</div>
-              <div class="ui-doc__text">Klammer ausmultiplizieren: <mark class="ui-doc__mark is-on">3x − 6 = 2x + 7</mark></div>
-              <div class="ui-doc__text">Auf beiden Seiten 2x abziehen: x − 6 = 7</div>
-              <div class="ui-doc__text">Auf beiden Seiten 6 addieren: x = 13</div>
-              <div class="ui-doc__text">Probe: 3 · (13 − 2) = 33 und 2 · 13 + 7 = 33.</div>
-              <div class="ui-doc__text">Ergebnis zum Eintippen: <mark class="ui-doc__mark" data-kind="Ergebnis" data-msg="So tippst du es ins Antwortfeld. Abgeben tust du selbst." data-where="Letzte Zeile der Erklärung">13</mark></div>
-            </article>
-            <aside class="ui-doc__note ui-panel is-on" aria-live="polite">
-              <div class="ui-doc__kind"><span class="ui-doc__dot"></span><span data-doc-kind>Schritt 1</span></div>
-              <div class="ui-doc__msg" data-doc-msg>Jede Zahl in der Klammer wird mit 3 multipliziert.</div>
-              <div class="ui-doc__where" data-doc-where>Distributivgesetz</div>
-            </aside>
-          </div>
-        </div></div>
-        <div class="ly-float">
-          <div class="ly-float__row"><span class="ly-live">KI</span><span>nur auf Knopfdruck</span></div>
-          <div class="ly-float__title">An die KI nur die Aufgabe</div>
-        </div>
+      <div class="hero__media span-6 start-7" data-fx="grain-gradient" data-fx-seed="7" role="img" aria-label="Eine Aufgabe in MathePeace: lineare Gleichung mit Antwortfeld, darüber der Lösungsweg der KI">
+        <div class="mp-stage" aria-hidden="true"><div class="mp mp-hero"><div class="mp-win"><div class="mp-bar"><span class="mp-logo"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M2.5 21.5V12a9.5 9.5 0 0 1 19 0v9.5h-6V12a3.5 3.5 0 0 0-7 0v9.5z"/></svg>MathePeace<small>Beta</small></span><span class="mp-ava">L</span></div><div class="mp-body">
+  <span class="mp-back">← Zurück</span>
+  <p class="mp-eyebrow">Lineare Gleichungen</p>
+  <p class="mp-q">Löse nach <i>x</i> auf:</p>
+  <p class="mp-formula">3(x − 2) = 2x + 7</p>
+  <div class="mp-field">x =<span>13</span></div>
+  <p class="mp-preview">x = 13</p>
+  <div class="mp-actions"><span class="mp-btn pri">Abgeben</span><span class="mp-btn">Lösungsweg erklären</span></div>
+</div></div><div class="mp-modal">
+  <div class="mp-modal__head"><p class="mp-eyebrow">Lösungsweg erklären</p><span class="mp-btn" style="height:28px;padding:0 10px;font-size:11px">Schließen</span></div>
+  <div class="mp-modal__text">
+    <p><span class="n">1</span>Klammer auflösen: 3x − 6 = 2x + 7</p>
+    <p><span class="n">2</span>2x abziehen: x − 6 = 7</p>
+    <p><span class="n">3</span>6 addieren: x = 13</p>
+    <div class="mp-result">Ergebnis: 13</div>
+  </div>
+  <p class="mp-modal__note">Erklärt von einer KI, kann Fehler enthalten.</p>
+</div></div></div>
       </div>
     </div></div>
   </section>
@@ -173,68 +170,23 @@
   <section class="section" id="erweiterung" aria-labelledby="erweiterung-h">
     <div class="wrap">
       <div class="grid grid--top">
-        <h2 class="span-5" id="erweiterung-h">Battles und Rückmeldung auf einer Seite</h2>
-        <p class="span-6 start-7">Deine Battles stehen getrennt nach offen und vorbei, mit Enddatum und Fortschritt pro Aufgabentyp. Nach dem Abgeben siehst du sofort, ob deine Antwort stimmt, mit dem Lösungsweg von Mathebattle. <a class="link" href="#ablauf">Ablauf ansehen</a></p>
+        <h2 class="span-5" id="erweiterung-h">Alle Battles auf einen Blick</h2>
+        <p class="span-6 start-7">Deine Battles stehen getrennt nach offen und vorbei, mit Enddatum. Ein Klick zeigt jedes Battle mit seinem Fortschritt pro Aufgabentyp, und mit „Spielen“ geht es direkt zur Aufgabe. <a class="link" href="#ablauf">Ablauf ansehen</a></p>
       </div>
-      <div class="ui app fill" role="img" aria-label="Die Oberfläche von MathePeace: links Battles mit Enddatum und Stand, rechts die Rückmeldung nach dem Abgeben einer quadratischen Gleichung" data-ui-pause-host>
-        <div class="app__pane app__pane--list" aria-hidden="true">
-          <div class="ui ui-panel ui-win" data-ui="window" data-open="Offen" data-work="Spielst" data-done="Geschafft">
-            <div class="ui-win__bar">
-              <span class="ui-dots" aria-hidden="true"><i></i><i></i><i></i></span>
-              <span class="ui-win__crumb"><svg class="ui-brand" aria-hidden="true" fill="currentColor" viewBox="0 0 24 24"><path d="M2.5 21.5V12a9.5 9.5 0 0 1 19 0v9.5h-6V12a3.5 3.5 0 0 0-7 0v9.5z"/></svg>MathePeace <i>/</i> <b>Battles</b></span>
-              <span class="ui-spacer"></span>
-              <span class="ui-win__search" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3 3"/></svg><span class="ui-win__ph">Suchen</span><span class="ui-kbd">/</span></span>
-            </div>
-            <div class="ui-win__body">
-              <nav class="ui-win__side" aria-hidden="true">
-                <span class="ui-win__nav is-on"><svg class="ui-icon" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5"/><path d="M8 5v3l2 1.5"/></svg>Offen<em>4</em></span>
-                <span class="ui-win__nav"><svg class="ui-icon" viewBox="0 0 16 16"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg>Vorbei<em>41</em></span>
-                <span class="ui-win__label">Kurse</span>
-                <span class="ui-win__nav"><span class="ui-win__hash">#</span>Mathe 9a</span>
-                <span class="ui-win__nav"><span class="ui-win__hash">#</span>Förderkurs</span>
-              </nav>
-              <div class="ui-win__main">
-                <div class="ui-win__cols" aria-hidden="true"><span>Battle</span><span>Aufgabentypen</span><span>Stand</span><span>Ende</span></div>
-                <ul class="ui-win__rows">
-                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="1">LG</span><span class="ui-win__who">Lineare Gleichungen</span><span class="ui-win__sub">3 Typen · 2 von 4 richtig</span><span class="ui-win__st" data-st>Offen</span><span class="ui-win__age">noch 5 Tage</span></li>
-                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="5">SS</span><span class="ui-win__who">Strahlensätze</span><span class="ui-win__sub">2 Typen · 1 von 3 richtig</span><span class="ui-win__st" data-st>Offen</span><span class="ui-win__age">noch 2 Tage</span></li>
-                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="3">BR</span><span class="ui-win__who">Bruchterme</span><span class="ui-win__sub">4 Typen · 0 von 6 richtig</span><span class="ui-win__st" data-st>Offen</span><span class="ui-win__age">bis 10.01.</span></li>
-                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="4">PF</span><span class="ui-win__who">Potenzfunktionen</span><span class="ui-win__sub">3 Typen · 3 von 5 richtig</span><span class="ui-win__st" data-st>Offen</span><span class="ui-win__age">bis 18.01.</span></li>
-                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="2">QG</span><span class="ui-win__who">Quadratische Gleichungen</span><span class="ui-win__sub">alle 4 Typen geschafft</span><span class="ui-win__st is-done" data-st>Geschafft</span><span class="ui-win__age">vorbei</span></li>
-                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="5">PY</span><span class="ui-win__who">Satz des Pythagoras</span><span class="ui-win__sub">alle 3 Typen geschafft</span><span class="ui-win__st is-done" data-st>Geschafft</span><span class="ui-win__age">vorbei</span></li>
-                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="3">PR</span><span class="ui-win__who">Prozentrechnung</span><span class="ui-win__sub">alle 2 Typen geschafft</span><span class="ui-win__st is-done" data-st>Geschafft</span><span class="ui-win__age">vorbei</span></li>
-                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="4">TV</span><span class="ui-win__who">Terme vereinfachen</span><span class="ui-win__sub">alle 3 Typen geschafft</span><span class="ui-win__st is-done" data-st>Geschafft</span><span class="ui-win__age">vorbei</span></li>
-                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="2">PO</span><span class="ui-win__who">Potenzen</span><span class="ui-win__sub">alle 2 Typen geschafft</span><span class="ui-win__st is-done" data-st>Geschafft</span><span class="ui-win__age">vorbei</span></li>
-                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="5">WU</span><span class="ui-win__who">Wurzeln</span><span class="ui-win__sub">alle 3 Typen geschafft</span><span class="ui-win__st is-done" data-st>Geschafft</span><span class="ui-win__age">vorbei</span></li>
-                </ul>
-              </div>
-            </div>
-          </div>
-        </div>
-        <div class="app__pane app__pane--open" data-ui-loop aria-hidden="true">
-          <div class="ui ui-doc" data-ui="doc">
-            <article class="ui-doc__page">
-              <div class="ui-doc__label">Abgegeben · Quadratische Gleichungen</div>
-              <div class="ui-doc__title">Richtig! Bestimme alle Lösungen: x² − 5x + 6 = 0</div>
-              <div class="ui-doc__text">Deine Eingabe: 2; 3</div>
-              <div class="ui-doc__text">Lösungsweg von Mathebattle: Gesucht sind zwei Zahlen, deren Produkt 6 und deren Summe 5 ist. Das sind 2 und 3.</div>
-              <div class="ui-doc__text">Damit lässt sich der Term in zwei Faktoren schreiben: <mark class="ui-doc__mark is-on">(x − 2)(x − 3) = 0</mark></div>
-              <div class="ui-doc__text">Ein Produkt ist genau dann null, wenn einer seiner Faktoren null ist.</div>
-              <div class="ui-doc__text">Erster Faktor: x − 2 = 0, also x = 2.</div>
-              <div class="ui-doc__text">Zweiter Faktor: x − 3 = 0, also x = 3.</div>
-              <div class="ui-doc__text">Lösungsmenge: <mark class="ui-doc__mark" data-kind="Ergebnis" data-msg="Beide Werte erfüllen die Gleichung." data-where="Probe in den letzten zwei Zeilen">L = {2; 3}</mark></div>
-              <div class="ui-doc__text">Probe mit x = 2: 4 − 10 + 6 = 0.</div>
-              <div class="ui-doc__text">Probe mit x = 3: 9 − 15 + 6 = 0.</div>
-              <div class="ui-doc__text">Nächste Aufgabe mit einem Klick.</div>
-            </article>
-            <aside class="ui-doc__note ui-panel is-on" aria-live="polite">
-              <div class="ui-doc__kind"><span class="ui-doc__dot"></span><span data-doc-kind>Faktorisieren</span></div>
-              <div class="ui-doc__msg" data-doc-msg>2 · 3 = 6 und 2 + 3 = 5, also passen die Faktoren.</div>
-              <div class="ui-doc__where" data-doc-where>Satz von Vieta</div>
-            </aside>
-          </div>
-        </div>
-      </div>
+      <div class="mp" role="img" aria-label="Die Oberfläche von MathePeace: links deine offenen Battles mit Enddatum, rechts ein Battle mit Fortschritt pro Aufgabentyp"><div class="mp-win"><div class="mp-bar"><span class="mp-logo"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M2.5 21.5V12a9.5 9.5 0 0 1 19 0v9.5h-6V12a3.5 3.5 0 0 0-7 0v9.5z"/></svg>MathePeace<small>Beta</small></span><span class="mp-ava">L</span></div><div class="mp-split"><div class="mp-body">
+  <div class="mp-top"><div><p class="mp-eyebrow">Übersicht</p><p class="mp-h">Hallo Lea</p></div>
+    <div class="mp-stats"><div class="mp-stat hot"><b>4</b><span>offen</span></div><div class="mp-stat"><b>45</b><span>insgesamt</span></div></div></div>
+  <div class="mp-chips"><span class="on">Offen</span><span>Vorbei</span></div>
+  <p class="mp-course">Mathe 9a<i>4</i></p>
+  <div class="mp-cards"><div class="mp-card open"><div><span class="mp-pill open">offen</span></div><span class="mp-card__name">Lineare Gleichungen</span><span class="mp-card__foot"><span>bis 22.12.26</span><span class="mp-arrow"><svg viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" d="M5 12h14m-6-6 6 6-6 6"/></svg></span></span></div><div class="mp-card open"><div><span class="mp-pill soon">noch 2 Tage</span></div><span class="mp-card__name">Strahlensätze</span><span class="mp-card__foot"><span>bis 19.12.26</span><span class="mp-arrow"><svg viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" d="M5 12h14m-6-6 6 6-6 6"/></svg></span></span></div><div class="mp-card open"><div><span class="mp-pill open">offen</span></div><span class="mp-card__name">Bruchterme</span><span class="mp-card__foot"><span>bis 10.01.27</span><span class="mp-arrow"><svg viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" d="M5 12h14m-6-6 6 6-6 6"/></svg></span></span></div><div class="mp-card open"><div><span class="mp-pill open">offen</span></div><span class="mp-card__name">Potenzfunktionen</span><span class="mp-card__foot"><span>bis 18.01.27</span><span class="mp-arrow"><svg viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" d="M5 12h14m-6-6 6 6-6 6"/></svg></span></span></div></div>
+</div><div class="mp-body">
+  <span class="mp-back">← Alle Battles</span>
+  <div class="mp-head"><div><p class="mp-eyebrow">bis 22.12.26</p><p class="mp-h">Lineare Gleichungen</p>
+    <div class="mp-facts"><span class="mp-fact">Spielzeit <b>15 Min.</b></span><span class="mp-fact">Abzug bei Fehlern <b>nein</b></span></div></div>
+    <div class="mp-ring" style="--p:60"><div><b>60%</b><small>geschafft</small></div></div></div>
+  <p class="mp-course">Aufgabentypen<i>3</i></p>
+  <ul class="mp-types"><li class="mp-type"><span class="mp-type__num">1</span><span class="mp-ring sm done" style="--p:100"><b>✓</b></span><span class="mp-type__body"><span class="mp-type__name">Gleichungen mit Klammern</span><span class="mp-type__meta">alle 2 richtig</span></span><span class="mp-type__cta">Spielen</span></li><li class="mp-type"><span class="mp-type__num">2</span><span class="mp-ring sm" style="--p:50"><b>50%</b></span><span class="mp-type__body"><span class="mp-type__name">Gleichungen mit Brüchen</span><span class="mp-type__meta">1 von 2 richtig, noch 1</span></span><span class="mp-type__cta">Spielen</span></li><li class="mp-type"><span class="mp-type__num">3</span><span class="mp-ring sm" style="--p:0"><b>0%</b></span><span class="mp-type__body"><span class="mp-type__name">Textaufgaben</span><span class="mp-type__meta">0 von 1 richtig, noch 1</span></span><span class="mp-type__cta">Spielen</span></li></ul>
+</div></div></div></div>
     </div>
   </section>
 
@@ -246,51 +198,36 @@
           <li class="mo-pc__step">
             <h3>Login mit deinem Mathebattle-Konto</h3>
             <p>Deine Zugangsdaten speichert nur dein Browser. Danach lädt MathePeace deine Battles von selbst, getrennt nach offen und vorbei.</p>
-            <figure class="mo-pc__visual" role="img" aria-label="Die geladenen Battles mit Enddatum">
-              <div class="stage stage--fade-br"><div class="at-corner wide" style="--w:680px;--ax:40px;--ay:40px" aria-hidden="true">
-                <div class="ui ui-files" data-ui="files" data-reading="Lade {n} von {total}">
-                  <div class="ui-files__status"><span class="ui-dot"></span><span data-files-status>4 Battles geladen</span></div>
-                  <ul class="ui-files__grid">
-                    <li class="ui-file is-done"><span class="ui-file__icon"><svg class="ui-file__glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.25 2.75h8L18.75 7.25v14H6.25z"/><path d="M14 2.75v4.75h4.75M9 12.5h6M9 15.5h6M9 18.5h4"/></svg></span><span class="ui-file__name">Lineare Gleichungen</span><span class="ui-file__kind">bis 22.12.</span><span class="ui-file__bar"><i></i></span><span class="ui-file__check"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4.5 8.2 2.3 2.3 4.7-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></li>
-                    <li class="ui-file is-done"><span class="ui-file__icon"><svg class="ui-file__glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.25 2.75h8L18.75 7.25v14H6.25z"/><path d="M14 2.75v4.75h4.75M9 12.5h6M9 15.5h6M9 18.5h4"/></svg></span><span class="ui-file__name">Strahlensätze</span><span class="ui-file__kind">bis 19.12.</span><span class="ui-file__bar"><i></i></span><span class="ui-file__check"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4.5 8.2 2.3 2.3 4.7-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></li>
-                    <li class="ui-file is-done"><span class="ui-file__icon"><svg class="ui-file__glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.25 2.75h8L18.75 7.25v14H6.25z"/><path d="M14 2.75v4.75h4.75M9 12.5h6M9 15.5h6M9 18.5h4"/></svg></span><span class="ui-file__name">Bruchterme</span><span class="ui-file__kind">bis 10.01.</span><span class="ui-file__bar"><i></i></span><span class="ui-file__check"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4.5 8.2 2.3 2.3 4.7-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></li>
-                    <li class="ui-file is-done"><span class="ui-file__icon"><svg class="ui-file__glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.25 2.75h8L18.75 7.25v14H6.25z"/><path d="M14 2.75v4.75h4.75M9 12.5h6M9 15.5h6M9 18.5h4"/></svg></span><span class="ui-file__name">Potenzfunktionen</span><span class="ui-file__kind">bis 18.01.</span><span class="ui-file__bar"><i></i></span><span class="ui-file__check"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4.5 8.2 2.3 2.3 4.7-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></li>
-                  </ul>
-                </div>
-              </div></div>
+            <figure class="mo-pc__visual" role="img" aria-label="Deine offenen Battles nach dem Login">
+              <div class="stage"><div class="mp-stage" aria-hidden="true"><div class="mp"><div class="mp-win"><div class="mp-bar"><span class="mp-logo"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M2.5 21.5V12a9.5 9.5 0 0 1 19 0v9.5h-6V12a3.5 3.5 0 0 0-7 0v9.5z"/></svg>MathePeace<small>Beta</small></span><span class="mp-ava">L</span></div><div class="mp-body"><div class="mp-chips"><span class="on">Offen</span><span>Vorbei</span></div><div class="mp-cards"><div class="mp-card open"><div><span class="mp-pill open">offen</span></div><span class="mp-card__name">Lineare Gleichungen</span><span class="mp-card__foot"><span>bis 22.12.26</span><span class="mp-arrow"><svg viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" d="M5 12h14m-6-6 6 6-6 6"/></svg></span></span></div><div class="mp-card open"><div><span class="mp-pill soon">noch 2 Tage</span></div><span class="mp-card__name">Strahlensätze</span><span class="mp-card__foot"><span>bis 19.12.26</span><span class="mp-arrow"><svg viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" d="M5 12h14m-6-6 6 6-6 6"/></svg></span></span></div></div></div></div></div></div></div>
             </figure>
           </li>
           <li class="mo-pc__step">
             <h3>Aufgabe lösen, Hilfe auf Knopfdruck</h3>
             <p>Jede Aufgabe passt auf einen Bildschirm, Schaubilder lassen sich vergrößern. Hängst du fest, erklärt die KI den Lösungsweg. Sie bekommt nur die Aufgabe, ohne Namen und ohne Konto.</p>
-            <figure class="mo-pc__visual" role="img" aria-label="Lösungsweg erklären: Aufgabe geöffnet, nur der Aufgabentext, an DeepSeek gesendet">
-              <div class="stage"><div class="at-rise fit" style="--fit-max:340px;--ay:40px" aria-hidden="true">
-                <div class="ui ui-panel ui-checks" data-ui="checklist">
-                  <div class="ui-checks__head"><div class="ui-title">Lösungsweg erklären</div><span class="ui-spacer"></span><div class="ui-meta" data-checks-count>3 von 4</div></div>
-                  <div class="ui-checks__bar"><i data-checks-bar style="--k:0.75"></i></div>
-                  <ul class="ui-checks__list">
-                    <li class="ui-check is-done"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label">Aufgabe geöffnet</span></li>
-                    <li class="ui-check is-done"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label">Nur der Aufgabentext</span></li>
-                    <li class="ui-check is-done"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label">An DeepSeek gesendet</span></li>
-                    <li class="ui-check"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label">Lösungsweg empfangen</span></li>
-                  </ul>
-                </div>
-              </div></div>
+            <figure class="mo-pc__visual" role="img" aria-label="Der Lösungsweg der KI zu einer linearen Gleichung">
+              <div class="stage"><div class="mp-stage" aria-hidden="true"><div class="mp"><div class="mp-modal">
+  <div class="mp-modal__head"><p class="mp-eyebrow">Lösungsweg erklären</p><span class="mp-btn" style="height:28px;padding:0 10px;font-size:11px">Schließen</span></div>
+  <div class="mp-modal__text">
+    <p><span class="n">1</span>Klammer auflösen: 3x − 6 = 2x + 7</p>
+    <p><span class="n">2</span>2x abziehen: x − 6 = 7</p>
+    <p><span class="n">3</span>6 addieren: x = 13</p>
+    <div class="mp-result">Ergebnis: 13</div>
+  </div>
+  <p class="mp-modal__note">Erklärt von einer KI, kann Fehler enthalten.</p>
+</div></div></div></div>
             </figure>
           </li>
           <li class="mo-pc__step">
             <h3>Antwort selbst eintragen und abgeben</h3>
             <p>Die Antwort tippst du selbst ein, eine Vorschau zeigt deinen Term schon beim Tippen. Nach dem Abgeben siehst du sofort, ob sie stimmt.</p>
-            <figure class="mo-pc__visual" role="img" aria-label="Rückmeldungen nach dem Abgeben: richtig, falsch mit Lösungsweg, Aufgabentyp geschafft">
-              <div class="stage stage--fade-b"><div class="at-rise fit" style="--fit-max:380px;--ay:40px" aria-hidden="true">
-                <div class="ui ui-notify" data-ui="notify">
-                  <ul class="ui-notify__list" data-notify-list>
-                    <li class="ui-note"><span class="ui-agent ui-note__av" aria-hidden="true"></span><span class="ui-note__text"><span class="ui-note__title">Richtig!<time>jetzt</time></span><span class="ui-note__body">Lineare Gleichungen: noch 1 Aufgabe bis zum Ziel</span></span><span class="ui-btn ui-btn--sm ui-note__btn">Weiter</span></li>
-                    <li class="ui-note"><span class="ui-agent ui-note__av" aria-hidden="true"></span><span class="ui-note__text"><span class="ui-note__title">Leider falsch<time>3 Min.</time></span><span class="ui-note__body">Mit dem Lösungsweg von Mathebattle</span></span></li>
-                    <li class="ui-note"><span class="ui-note__ico"><svg class="ui-icon" viewBox="0 0 16 16"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg></span><span class="ui-note__text"><span class="ui-note__title">Aufgabentyp geschafft<time>12 Min.</time></span><span class="ui-note__body">Terme vereinfachen: alle 3 richtig</span></span></li>
-                  </ul>
-                </div>
-              </div></div>
+            <figure class="mo-pc__visual" role="img" aria-label="Rückmeldung nach dem Abgeben: richtig">
+              <div class="stage"><div class="mp-stage" aria-hidden="true"><div class="mp"><div class="mp-win"><div class="mp-bar"><span class="mp-logo"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M2.5 21.5V12a9.5 9.5 0 0 1 19 0v9.5h-6V12a3.5 3.5 0 0 0-7 0v9.5z"/></svg>MathePeace<small>Beta</small></span><span class="mp-ava">L</span></div><div class="mp-body">
+  <div class="mp-tstats" style="margin-bottom:14px"><span>Punkte <b>12</b></span><span class="ok">richtig <b>3</b></span><span>falsch <b>1</b></span></div>
+  <div class="mp-verdict"><b>Richtig!</b><span>Deine Eingabe: x = 13</span></div>
+  <p class="mp-q" style="margin-top:14px">Lösungsweg von Mathebattle: Klammer auflösen, dann x auf eine Seite bringen.</p>
+  <div class="mp-actions" style="grid-template-columns:1fr"><span class="mp-btn pri">Nächste Aufgabe</span></div>
+</div></div></div></div></div>
             </figure>
           </li>
         </ol>
@@ -381,6 +318,19 @@
   <a class="btn btn--primary" href="/app/">App öffnen</a>
 </nav>
 
+<script>
+// in-page links (#...) glide instead of jumping; reduced motion keeps the jump
+document.addEventListener('click', e => {
+  const a = e.target.closest('a[href^="#"]');
+  const el = a && document.getElementById(decodeURIComponent(a.getAttribute('href').slice(1)));
+  if (!el || e.defaultPrevented || e.metaKey || e.ctrlKey) return;
+  e.preventDefault();
+  const nav = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--nav')) || 0;
+  const top = a.getAttribute('href') === '#top' ? 0 : el.getBoundingClientRect().top + scrollY - nav;
+  scrollTo({ top, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  history.pushState(null, '', a.getAttribute('href'));
+});
+</script>
 <script type="module" src="assets/system.js"></script>
 <script type="module" src="assets/motion/motion.js"></script>
 <script type="module" src="assets/layout/layout.js"></script>
