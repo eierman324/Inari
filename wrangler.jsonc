@@ -13,7 +13,9 @@
     "DISCORD_APP_ID": "1582927405167673416",
     "TICKET_ROLE": "1581128883720294420", // team
     "TICKET_OPENER": "1581128898517934110", // may open tickets
-    "SUPPORT_MAIL": "mathepeace@eierman.cc"
+    "SUPPORT_MAIL": "mathepeace@eierman.cc",
+    "TICKET_GUILD": "1581125149330116770",
+    "TICKET_CATEGORY": "1583252864866844673" // made by POST /discord/setup
   },
   // login links per IP and minute, so nobody mails strangers through us
   "ratelimits": [{ "name": "MAIL_LIMIT", "namespace_id": "1001", "simple": { "limit": 5, "period": 60 } }]
