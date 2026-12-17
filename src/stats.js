@@ -1,4 +1,6 @@
-// Live visitors and how often AI and humans answer right or wrong, for the landing page and the account page.
+import { userId } from './accounts.js';
+
+// Live users and how often AI and humans answer right or wrong, for the landing page and the account page.
 const LIVE_MS = 120_000;
 const NAMES = ['ai_right', 'ai_wrong', 'human_right', 'human_wrong'];
 
@@ -13,10 +15,12 @@ export async function stats(req, env, url) {
   if (url.pathname !== '/api/stats' || req.method !== 'GET') return null;
   const id = url.searchParams.get('id'), now = Date.now();
   if (/^[0-9a-f-]{36}$/.test(id ?? ''))
-    await env.DB.prepare('INSERT INTO presence VALUES (?, ?) ON CONFLICT(id) DO UPDATE SET seen = excluded.seen').bind(id, now).run();
+    await env.DB.prepare('INSERT INTO presence (id, seen, uid) VALUES (?, ?, ?) ON CONFLICT(id) DO UPDATE SET seen = excluded.seen, uid = excluded.uid')
+      .bind(id, now, await userId(env, req)).run();
   await env.DB.prepare('DELETE FROM presence WHERE seen < ?').bind(now - LIVE_MS).run();
-  const live = await env.DB.prepare('SELECT COUNT(*) AS n FROM presence').first('n');
-  return Response.json({ live, ...await counts(env, '') }, { headers: { 'cache-control': 'no-store' } });
+  // online: signed-in users with a tab open; offline: every other user
+  const u = await env.DB.prepare('SELECT (SELECT COUNT(*) FROM users) AS users, (SELECT COUNT(DISTINCT p.uid) FROM presence p JOIN users ON users.id = p.uid) AS online').first();
+  return Response.json({ users: u.users, online: u.online, offline: u.users - u.online, ...await counts(env, '') }, { headers: { 'cache-control': 'no-store' } });
 }
 
 // shortcut: the browser says whether the AI typed the answer; only real Mathebattle sessions get here, so a fake costs real answers
