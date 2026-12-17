@@ -117,7 +117,7 @@ assert.equal(parseResult(`<h2>Richtig !</h2> <div id='response'><h4>Lösung:</h4
   const { DatabaseSync } = await import('node:sqlite');
   const { readFileSync } = await import('node:fs');
   const db = new DatabaseSync(':memory:');
-  for (const m of ['0001_accounts', '0002_stats', '0003_presence_user', '0004_tickets']) db.exec(readFileSync(new URL(`../migrations/${m}.sql`, import.meta.url), 'utf8'));
+  for (const m of ['0001_accounts', '0002_stats', '0003_presence_user', '0004_tickets', '0005_mails_seen']) db.exec(readFileSync(new URL(`../migrations/${m}.sql`, import.meta.url), 'utf8'));
   const stmt = (sql, args = []) => ({
     bind: (...a) => stmt(sql, a),
     first: async col => { const r = db.prepare(sql).get(...args); return col ? r?.[col] ?? null : r ?? null; },
@@ -128,7 +128,7 @@ assert.equal(parseResult(`<h2>Richtig !</h2> <div id='response'><h4>Lösung:</h4
   env.CRED_KEY = Buffer.alloc(32, 9).toString('base64');
   Object.assign(env, { GOOGLE_ID: 'gid', GOOGLE_SECRET: 'gs', DISCORD_ID: 'did', DISCORD_SECRET: 'ds', MAIL_FROM: 'MathePeace <login@x>' });
 
-  let discordUser = { id: 'd1', email: 'a@x.de', verified: false }, mail = null, dc = [], chans = 0, raws = {}, turnstileAction = 'login';
+  let discordUser = { id: 'd1', email: 'a@x.de', verified: false }, mail = null, dc = [], chans = 0, raws = {}, failPost = false, turnstileAction = 'login';
   const mb = globalThis.fetch;
   globalThis.fetch = async (url, init = {}) => {
     if (url === 'https://oauth2.googleapis.com/token') return Response.json({ access_token: new URLSearchParams(init.body).get('code') === 'good' ? 'g' : undefined });
@@ -138,7 +138,7 @@ assert.equal(parseResult(`<h2>Richtig !</h2> <div id='response'><h4>Lösung:</h4
     if (url === 'https://api.resend.com/emails') { mail = JSON.parse(init.body); return Response.json({ id: 'm1' }); }
     if (url.startsWith('https://api.resend.com/emails/receiving/')) return Response.json({ raw: { download_url: 'https://raw/' + url.split('/').pop() } });
     if (url.startsWith('https://raw/')) return new Response(raws[url.slice(12)]);
-    if (url.includes('/guilds/down/')) return new Response('down', { status: 503 });
+    if (url.includes('/guilds/down/') || (failPost && url.endsWith('/messages'))) return new Response('down', { status: 503 });
     if (url.startsWith('https://discord.com/api/v10/')) {
       const body = init.body instanceof FormData ? { ...JSON.parse(init.body.get('payload_json')), files: init.body.getAll('files[0]').length } : init.body && JSON.parse(init.body);
       dc.push({ path: url.slice(27), method: init.method, body });
@@ -266,8 +266,8 @@ assert.equal(parseResult(`<h2>Richtig !</h2> <div id='response'><h4>Lösung:</h4
     // mail in, by Resend webhook: a reply lands in its channel without the quote, anything else opens a new ticket
     env.RESEND_WEBHOOK_SECRET = 'whsec_' + Buffer.from('hook-secret').toString('base64');
     const hookKey = await crypto.subtle.importKey('raw', Buffer.from('hook-secret'), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
-    const hook = async (raw, { to = 'support@x', sign = true, type = 'email.received' } = {}) => {
-      const id = 'e' + Object.keys(raws).length; raws[id] = raw;
+    const hook = async (raw, { to = 'support@x', sign = true, type = 'email.received', id = 'e' + Object.keys(raws).length } = {}) => {
+      raws[id] = raw;
       const body = JSON.stringify({ type, data: { email_id: id, to: [to] } }), ts = String(Math.floor(Date.now() / 1000));
       const sig = Buffer.from(await crypto.subtle.sign('HMAC', hookKey, new TextEncoder().encode(`msg1.${ts}.${body}`))).toString('base64');
       return call('/resend/webhook', { method: 'POST', body, headers: { 'svix-id': 'msg1', 'svix-timestamp': ts, 'svix-signature': `v1,${sign ? sig : 'AAAA'}` } });
@@ -292,8 +292,23 @@ assert.equal(parseResult(`<h2>Richtig !</h2> <div id='response'><h4>Lösung:</h4
     assert.equal(dc.length, n, 'auto-replies are dropped');
     // Discord down: 500, so Resend delivers the mail again later
     env.TICKET_GUILD = 'down';
-    assert.equal((await hook(mime('f@x.de', 'Neu', 'Hallo'))).status, 500);
+    assert.equal((await hook(mime('f@x.de', 'Neu', 'Hallo'), { id: 'again' })).status, 500);
     env.TICKET_GUILD = 'g';
+    // channel made but its first message failed: no empty channel and no ticket stay behind
+    failPost = true; dc.length = 0;
+    assert.equal((await hook(mime('f@x.de', 'Neu', 'Hallo'), { id: 'again' })).status, 500);
+    failPost = false;
+    assert.ok(dc.some(c => c.method === 'DELETE' && c.path.startsWith('/channels/ch')));
+    const before = db.prepare('SELECT COUNT(*) AS n FROM tickets').get().n;
+    // the retry after the failures makes the ticket, every later delivery of the same mail is ignored
+    assert.equal((await hook(mime('f@x.de', 'Neu', 'Hallo'), { id: 'again' })).status, 200);
+    assert.equal((await hook(mime('f@x.de', 'Neu', 'Hallo'), { id: 'again' })).status, 200);
+    assert.equal(db.prepare('SELECT COUNT(*) AS n FROM tickets').get().n, before + 1, 'one mail, one ticket');
+    // another run still working on a mail: Resend is asked to come back; a stale claim is taken over
+    db.prepare('INSERT INTO mails_seen (email_id, at) VALUES (?, ?)').run('busy', Date.now());
+    assert.equal((await hook(mime('g@x.de', 'B', 'x'), { id: 'busy' })).status, 409);
+    db.prepare('UPDATE mails_seen SET at = 0 WHERE email_id = ?').run('busy');
+    assert.equal((await hook(mime('g@x.de', 'B', 'x'), { id: 'busy' })).status, 200);
 
     // Discord buttons: only signed requests; open once per user; close locks the opener out
     const kp = await crypto.subtle.generateKey({ name: 'Ed25519' }, true, ['sign', 'verify']);

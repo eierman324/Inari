@@ -57,11 +57,18 @@ export async function openTicket(env, { email = null, user = null, subject = nul
     await env.DB.prepare('DELETE FROM tickets WHERE id = ?').bind(id).run();
     throw e;
   }
-  await env.DB.prepare('UPDATE tickets SET channel = ? WHERE id = ?').bind(ch.id, id).run();
   const head = email
     ? `📧 **Ticket #${id} per Mail** von ${email}${subject ? `\n**Betreff:** ${subject}` : ''}\n<@&${env.TICKET_ROLE}>\n\n${text}\n\n-# Alles, was ihr hier schreibt, geht per Mail an ${email}. Interne Notizen beginnen mit //.`
     : `🎫 **Ticket #${id}** von <@${user}>. Beschreib hier dein Anliegen, <@&${env.TICKET_ROLE}> meldet sich.`;
-  await say(env, ch.id, head, { components: CLOSE, allowed_mentions: { users: user ? [user] : [], roles: [env.TICKET_ROLE] } }, files);
+  try {
+    await say(env, ch.id, head, { components: CLOSE, allowed_mentions: { users: user ? [user] : [], roles: [env.TICKET_ROLE] } }, files);
+  } catch (e) {
+    // no empty channel left behind; the next try starts clean
+    await discord(env, `/channels/${ch.id}`, { method: 'DELETE' }).catch(() => {});
+    await env.DB.prepare('DELETE FROM tickets WHERE id = ?').bind(id).run();
+    throw e;
+  }
+  await env.DB.prepare('UPDATE tickets SET channel = ? WHERE id = ?').bind(ch.id, id).run();
   return { id, channel: ch.id };
 }
 
@@ -209,16 +216,27 @@ export async function resendWebhook(req, env) {
   const ev = JSON.parse(body);
   const to = [...(ev.data?.to ?? []), ...(ev.data?.received_for ?? [])].map(a => String(a).toLowerCase());
   if (ev.type !== 'email.received' || !to.some(a => a.includes(env.SUPPORT_MAIL))) return json({ ok: true });
+  // Resend delivers again after a timeout or an error: claim the mail so only one run makes the ticket.
+  // A claim older than two minutes belongs to a run that died and may be taken over.
+  const id = String(ev.data.email_id), now = Date.now();
+  const claimed = await env.DB.prepare('INSERT INTO mails_seen (email_id, at) VALUES (?, ?) ON CONFLICT(email_id) DO UPDATE SET at = excluded.at WHERE done = 0 AND at < ? RETURNING email_id')
+    .bind(id, now, now - 120_000).first();
+  if (!claimed) {
+    const done = await env.DB.prepare('SELECT done FROM mails_seen WHERE email_id = ?').bind(id).first('done');
+    return done ? json({ ok: true }) : json({ error: 'in progress' }, 409); // still running: Resend asks again later
+  }
   try {
     const auth = { authorization: `Bearer ${env.RESEND_KEY}` };
-    const got = await fetch(`https://api.resend.com/emails/receiving/${encodeURIComponent(ev.data.email_id)}`, { headers: auth });
+    const got = await fetch(`https://api.resend.com/emails/receiving/${encodeURIComponent(id)}`, { headers: auth });
     if (!got.ok) throw new Error(`Resend ${got.status}`);
     const raw = await fetch((await got.json()).raw.download_url);
     if (!raw.ok) throw new Error(`raw ${raw.status}`);
     await inbound(env, await raw.arrayBuffer());
+    await env.DB.prepare('UPDATE mails_seen SET done = 1 WHERE email_id = ?').bind(id).run();
     return json({ ok: true });
   } catch (e) {
     console.log('inbound', e.message);
+    await env.DB.prepare('DELETE FROM mails_seen WHERE email_id = ?').bind(id).run();
     return json({ error: 'later' }, 500);
   }
 }
