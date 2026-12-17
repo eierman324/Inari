@@ -1,7 +1,8 @@
 // Offline self-check of the worker against a fake mathebattle.de. Run: node scripts/selftest.mjs
 import assert from 'node:assert/strict';
 import worker from '../src/index.js';
-import { parseBattles, parseBattle, parseTask, parseStats, parseResult } from '../src/mathebattle.js';
+import { seal } from '../src/crypto.js';
+import { login, parseBattles, parseBattle, parseTask, parseStats, parseResult } from '../src/mathebattle.js';
 
 const seen = [];
 const TASK = `<h3 class='typ'>Typ: T</h3><div class='exercise_question'><p>Q</p></div> <div class='exercise_form'> <form method="post" action="/edu_randomtasks/check"><input type='text' name='term'><input type="hidden" name="rsid" value="R1"><input type="hidden" name="_csrfToken" value="SECRET"></form></div>`;
@@ -21,21 +22,17 @@ globalThis.fetch = async (url, init = {}) => {
 };
 const env = { SESSION_KEY: Buffer.alloc(32, 7).toString('base64'), ASSETS: { fetch: () => new Response('asset') } };
 const call = (path, init) => worker.fetch(new Request('https://x' + path, init), env);
-const post = body => call('/api/login', { method: 'POST', body: JSON.stringify(body) });
 
-let r = await post({ username: 'u', password: 'wrong' });
-assert.equal(r.status, 401);
-assert.ok(!(await r.text()).includes('wrong'), 'password must not echo back');
-
-r = await post({ username: 'u', password: 'right' });
-assert.equal(r.status, 200);
-const { session } = await r.json();
+// Mathebattle login itself; the worker reaches it only through a stored account (see the accounts part below)
+await assert.rejects(login('u', 'wrong'), /login failed/);
+const session = await seal(env, (await login('u', 'right')).cookies);
 assert.ok(!session.includes('CAKEPHP') && !session.includes('right'), 'session is sealed');
+assert.equal((await call('/api/login', { method: 'POST', body: '{}' })).status, 200, 'no login without an account any more (falls through to the assets)');
 const loginPost = seen.find(s => s.method === 'POST');
 assert.equal(new URLSearchParams(loginPost.body).get('_csrfToken'), 'TOK');
 assert.equal(loginPost.cookie, 'csrfToken=c1');
 
-r = await call('/api/page?path=/tasks', { headers: { 'x-session': session } });
+let r = await call('/api/page?path=/tasks', { headers: { 'x-session': session } });
 assert.equal(r.status, 200);
 assert.match((await r.json()).html, /Aufgaben/);
 assert.match(seen.at(-1).cookie, /CAKEPHP=s1/);
@@ -114,4 +111,148 @@ assert.deepEqual(parseStats(`<div id='EduBattleStat'> <h3>x</h3> <div class='fle
 assert.equal(parseResult(`<h2>Richtig !</h2> <div id='response'><p>a</p><div class="right buttons"><a href="/x">n</a></div></div>`).verdict, 'right');
 assert.equal(parseTask(`<h2>Aufgabe: (2 Punkte)</h2>`).points, 2);
 assert.equal(parseResult(`<h2>Richtig !</h2> <div id='response'><h4>Lösung:</h4><p>a</p> </div> </div> <div id="footer"><p>x</p></div>`).messageHtml, '<h4>Lösung:</h4><p>a</p>');
+
+// ---- accounts: a real SQLite behind a D1-shaped shim, fake Google, Discord and Resend ----
+{
+  const { DatabaseSync } = await import('node:sqlite');
+  const { readFileSync } = await import('node:fs');
+  const db = new DatabaseSync(':memory:');
+  db.exec(readFileSync(new URL('../migrations/0001_accounts.sql', import.meta.url), 'utf8'));
+  const stmt = (sql, args = []) => ({
+    bind: (...a) => stmt(sql, a),
+    first: async col => { const r = db.prepare(sql).get(...args); return col ? r?.[col] ?? null : r ?? null; },
+    all: async () => ({ results: db.prepare(sql).all(...args) }),
+    run: async () => db.prepare(sql).run(...args),
+  });
+  env.DB = { prepare: sql => stmt(sql), batch: async list => { db.exec('BEGIN'); try { for (const s of list) await s.run(); db.exec('COMMIT'); } catch (e) { db.exec('ROLLBACK'); throw e; } } };
+  env.CRED_KEY = Buffer.alloc(32, 9).toString('base64');
+  Object.assign(env, { GOOGLE_ID: 'gid', GOOGLE_SECRET: 'gs', DISCORD_ID: 'did', DISCORD_SECRET: 'ds', MAIL_FROM: 'MathePeace <login@x>' });
+
+  let discordUser = { id: 'd1', email: 'a@x.de', verified: false }, mail = null, turnstileAction = 'login';
+  const mb = globalThis.fetch;
+  globalThis.fetch = async (url, init = {}) => {
+    if (url === 'https://oauth2.googleapis.com/token') return Response.json({ access_token: new URLSearchParams(init.body).get('code') === 'good' ? 'g' : undefined });
+    if (url.startsWith('https://openidconnect.googleapis.com')) return Response.json({ sub: 'g1', email: 'A@x.de', email_verified: true });
+    if (url === 'https://discord.com/api/oauth2/token') return Response.json({ access_token: 'd' });
+    if (url === 'https://discord.com/api/users/@me') return Response.json(discordUser);
+    if (url === 'https://api.resend.com/emails') { mail = JSON.parse(init.body); return Response.json({ id: 'm1' }); }
+    if (url === 'https://challenges.cloudflare.com/turnstile/v0/siteverify') {
+      const b = JSON.parse(init.body);
+      return Response.json(b.secret === 'ts' && b.response === 'mensch' ? { success: true, hostname: 'x', action: b.response === 'mensch' ? turnstileAction : '' } : { success: false });
+    }
+    return mb(url, init);
+  };
+  const mp = r => r.headers.getSetCookie().find(c => c.startsWith('mp='))?.split(';')[0];
+  const oauth = async (p, code = 'good', badState = false) => {
+    const s = await call(`/auth/${p}`);
+    const state = new URL(s.headers.get('location')).searchParams.get('state');
+    const jar = s.headers.getSetCookie().find(c => c.startsWith('mp_state=')).split(';')[0];
+    return call(`/auth/${p}/callback?code=${code}&state=${badState ? 'x' : state}`, { headers: { cookie: jar } });
+  };
+  const me = c => call('/api/me', { headers: { cookie: c } });
+
+  assert.match((await oauth('google', 'good', true)).headers.get('location'), /fehler=login/, 'state must match');
+  let r = await oauth('google');
+  assert.equal(r.headers.get('location'), '/app/');
+  const g = mp(r);
+  assert.deepEqual(await (await me(g)).json(), { email: 'a@x.de', providers: ['google'], accounts: [] });
+  assert.equal((await me('mp=a.b')).status, 401);
+
+  // unverified Discord e-mail: refused, nothing linked
+  assert.match((await oauth('discord')).headers.get('location'), /fehler=unbestaetigt-discord/);
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM identities').get().n, 1);
+  // verified: same account, then Discord stays linked even with another e-mail there
+  discordUser = { ...discordUser, verified: true };
+  const d = mp(await oauth('discord'));
+  discordUser = { id: 'd1', email: 'neu@x.de', verified: true };
+  const d2 = mp(await oauth('discord'));
+  for (const c of [d, d2]) assert.equal((await (await me(c)).json()).email, 'a@x.de');
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM users').get().n, 1);
+
+  // e-mail link
+  const mailTo = (e, turnstile = 'mensch') => call('/api/mail', { method: 'POST', body: JSON.stringify({ email: e, turnstile }) });
+  // Turnstile: no secret, no token, a wrong token or a token for another form: no mail
+  assert.equal((await mailTo('a@x.de')).status, 503);
+  env.TURNSTILE_SECRET = 'ts';
+  assert.equal((await mailTo('a@x.de', null)).status, 403);
+  assert.equal((await mailTo('a@x.de', 'bot')).status, 403);
+  turnstileAction = 'kontakt';
+  assert.equal((await mailTo('a@x.de')).status, 403);
+  turnstileAction = 'login';
+  assert.equal(mail, null);
+  assert.equal((await mailTo('a@x.de')).status, 503);
+  env.RESEND_KEY = 'rk';
+  assert.equal((await mailTo('kein-at')).status, 400);
+  r = await mailTo(' A@X.de ');
+  assert.equal(r.status, 200);
+  assert.deepEqual(mail.to, ['a@x.de']);
+  const asked = r.headers.getSetCookie().find(c => c.startsWith('mp_mail=')).split(';')[0];
+  const link = new URL(mail.text.match(/https:\/\/x\/auth\/email\?t=\S+/)[0]);
+  // opened in another browser: no login, a page with the code instead
+  r = await call(link.pathname + link.search);
+  assert.equal(r.status, 200);
+  assert.equal(mp(r), undefined);
+  const code = (await r.text()).match(/class="code"[^>]*>(\d{3}) (\d{3})</).slice(1).join('');
+  const typed = (c, jar = asked) => call('/api/mail/code', { method: 'POST', headers: jar ? { cookie: jar } : {}, body: JSON.stringify({ code: c }) });
+  assert.equal((await typed(code, null)).status, 410);
+  assert.equal((await typed(String((Number(code) + 1) % 1e6).padStart(6, '0'))).status, 400);
+  assert.equal((await typed('12345')).status, 400);
+  // a second request gets its own code, so the first code does not open it
+  const asked2 = (await mailTo('a@x.de')).headers.getSetCookie().find(c => c.startsWith('mp_mail=')).split(';')[0];
+  assert.equal((await typed(code, asked2)).status, 400);
+  const c = mp(await typed(code.slice(0, 3) + ' ' + code.slice(3)));
+  assert.deepEqual((await (await me(c)).json()).providers, ['discord', 'email', 'google']);
+  // opened in the browser that asked: signed in right away
+  r = await call(link.pathname + link.search, { headers: { cookie: asked } });
+  assert.equal(r.headers.get('location'), '/app/');
+  const e = mp(r);
+  assert.deepEqual((await (await me(e)).json()).providers, ['discord', 'email', 'google']);
+  assert.match((await call('/auth/email?t=a.b')).headers.get('location'), /fehler=link/);
+  // a session token is no login link and the other way round
+  assert.match((await call('/auth/email?t=' + encodeURIComponent(g.slice(3)))).headers.get('location'), /fehler=link/);
+  assert.equal((await me('mp=' + link.searchParams.get('t'))).status, 401);
+
+  // contact form: needs its own Turnstile action, goes to the operator with the sender as reply-to
+  const kontakt = b => call('/api/kontakt', { method: 'POST', body: JSON.stringify(b) });
+  mail = null;
+  assert.equal((await kontakt({ email: 'c@x.de', nachricht: 'Hallo du', turnstile: 'mensch' })).status, 403);
+  turnstileAction = 'kontakt';
+  assert.equal((await kontakt({ email: 'c@x.de', nachricht: 'Hallo du', turnstile: 'bot' })).status, 403);
+  assert.equal((await kontakt({ email: 'c@x.de', nachricht: 'Hallo du', website: 'spam' })).status, 200);
+  assert.equal(mail, null);
+  assert.equal((await kontakt({ email: 'c@x.de', nachricht: 'Hallo du', turnstile: 'mensch' })).status, 200);
+  assert.equal(mail.reply_to, 'c@x.de');
+  assert.match(mail.text, /Hallo du/);
+  turnstileAction = 'login';
+
+  // Mathebattle logins: only working ones are stored, never readable in the database
+  const add = (c, b) => call('/api/accounts', { method: 'POST', headers: { cookie: c }, body: JSON.stringify(b) });
+  assert.equal((await add(g, { username: 'schueler1', password: 'wrong' })).status, 401);
+  r = await add(g, { username: 'schueler1', password: 'right' });
+  const acc = await r.json();
+  assert.ok(acc.id && acc.session && acc.username === 'schueler1' && !JSON.stringify(acc).includes('right'));
+  const row = db.prepare('SELECT secret FROM mb_accounts').get();
+  assert.ok(!row.secret.includes('right') && !row.secret.includes('schueler1'));
+  assert.deepEqual((await (await me(d)).json()).accounts, [{ id: acc.id, username: 'schueler1' }]);
+  seen.length = 0;
+  r = await call(`/api/accounts/${acc.id}/login`, { method: 'POST', headers: { cookie: e } });
+  assert.equal(r.status, 200);
+  assert.equal(new URLSearchParams(seen.find(s => s.method === 'POST').body).get('password'), 'right');
+
+  // another user can neither use the account nor open its sealed secret in a row of their own
+  discordUser = { id: 'd9', email: 'b@x.de', verified: true };
+  const other = mp(await oauth('discord'));
+  assert.equal((await call(`/api/accounts/${acc.id}/login`, { method: 'POST', headers: { cookie: other } })).status, 404);
+  assert.equal((await call(`/api/accounts/${acc.id}`, { method: 'DELETE', headers: { cookie: other } })).status, 404);
+  const otherId = db.prepare('SELECT id FROM users WHERE email = ?').get('b@x.de').id, copy = crypto.randomUUID();
+  db.prepare('INSERT INTO mb_accounts VALUES (?, ?, ?, 0)').run(copy, otherId, row.secret);
+  assert.equal((await call(`/api/accounts/${copy}/login`, { method: 'POST', headers: { cookie: other } })).status, 502);
+
+  // deleting the account removes everything and ends every session
+  assert.equal((await call('/api/me', { method: 'DELETE', headers: { cookie: g } })).status, 200);
+  for (const c of [g, d, e]) assert.equal((await me(c)).status, 401);
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM mb_accounts WHERE user_id != ?').get(otherId).n, 0);
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM identities WHERE user_id != ?').get(otherId).n, 0);
+  globalThis.fetch = mb;
+}
 console.log('selftest ok');

@@ -4,5 +4,8 @@
   "main": "src/index.js",
   "compatibility_date": "2026-12-01",
   "assets": { "directory": "./site", "binding": "ASSETS" },
-  "routes": [{ "pattern": "mathepeace.eierman.cc", "custom_domain": true }]
+  "routes": [{ "pattern": "mathepeace.eierman.cc", "custom_domain": true }],
+  "d1_databases": [{ "binding": "DB", "database_name": "mathepeace", "database_id": "964d058a-9191-4e60-815f-3abfd3a96297", "migrations_dir": "migrations" }],
+  // login links per IP and minute, so nobody mails strangers through us
+  "ratelimits": [{ "name": "MAIL_LIMIT", "namespace_id": "1001", "simple": { "limit": 5, "period": 60 } }]
 }

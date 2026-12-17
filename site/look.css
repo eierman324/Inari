@@ -5,7 +5,8 @@
   --ink: #eef2f8; --muted: #959eb0; --faint: #6f788c;
   --accent: #7aa2f7; --accent-deep: #5479d8; --accent-ink: #081022; --accent-rgb: 122, 162, 247;
   --line: color-mix(in oklab, var(--ink) 11%, transparent); --line-2: color-mix(in oklab, var(--ink) 20%, transparent);
-  --tint: color-mix(in oklab, var(--ink) 8%, var(--bg)); --tint-2: color-mix(in oklab, var(--ink) 14%, var(--bg));
+  /* secondary buttons: a fill that stands off both the page and the cards (#151922), plus a hairline */
+  --tint: color-mix(in oklab, var(--ink) 15%, var(--bg)); --tint-2: color-mix(in oklab, var(--ink) 23%, var(--bg));
   --glow: rgba(122, 162, 247, .25);
   --r: 24px; --r-md: 16px; --r-sm: 10px;
   --ease: cubic-bezier(.2, .8, .2, 1);
@@ -25,19 +26,18 @@ h1 em { font-style: normal; color: var(--accent); }
 .bar { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: 12px; height: 64px; padding: 0 clamp(16px, 4vw, 40px);
   background: var(--bg); backdrop-filter: none; border-bottom: 1px solid var(--line); }
 .logo { display: inline-flex; align-items: center; gap: 8px; color: var(--ink); text-decoration: none; font: 500 22px/1 "Reddit Sans", system-ui, sans-serif; letter-spacing: -.02em; }
-.logo svg { width: 22px; height: 22px; color: var(--accent); }
+.logo img { width: 26px; height: 26px; }
 .logo small { font-size: 12px; font-weight: 500; letter-spacing: 0; color: var(--muted); padding: 3px 8px; border-radius: 999px; border: 0; background: var(--tint); }
-.avatar { background: var(--accent); color: var(--accent-ink); }
 
-/* buttons: solid accent pill, tinted secondary without outline */
-.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 44px; padding: 0 20px; border-radius: 999px; border: 0;
+/* buttons: solid accent pill, tinted secondary with a hairline */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 44px; padding: 0 20px; border-radius: 999px; border: 1px solid var(--line-2);
   background: var(--tint); color: var(--ink); font: 500 16px/1 "Reddit Sans", system-ui, sans-serif; text-decoration: none; cursor: pointer; box-shadow: none;
   transition: background-color .18s var(--ease), color .18s var(--ease), transform .15s var(--ease); }
-.btn:hover { background: var(--tint-2); border-color: transparent; transform: none; }
+.btn:hover { background: var(--tint-2); border-color: color-mix(in oklab, var(--ink) 32%, transparent); transform: none; }
 .btn:active { transform: translateY(1px) scale(.985); }
-.btn.primary, .btn.primary:not(:disabled):hover { background: var(--accent); color: var(--accent-ink); box-shadow: none; animation: none; }
+.btn.primary, .btn.primary:not(:disabled):hover { background: var(--accent); color: var(--accent-ink); border-color: transparent; box-shadow: none; animation: none; }
 .btn.primary:hover { background: color-mix(in oklab, var(--accent) 86%, var(--ink)); }
-.btn.ghost { background: transparent; height: 36px; padding: 0 14px; font-size: 14px; }
+.btn.ghost { background: transparent; border-color: transparent; height: 36px; padding: 0 14px; font-size: 14px; }
 .btn.ghost:hover { background: var(--tint); }
 .btn.sm { height: 36px; padding: 0 16px; font-size: 14px; }
 .back { color: var(--muted); text-decoration: none; }

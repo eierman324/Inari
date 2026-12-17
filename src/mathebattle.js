@@ -37,7 +37,7 @@ export async function login(username, password) {
 // GET a page of the logged-in session.
 export async function get(cookies, path) {
   if (!/^\/(?!\/)/.test(path)) throw new Error('bad path');
-  const res = await fetch(BASE + path, { headers: { 'user-agent': UA, cookie: cookieHeader(cookies) }, redirect: 'manual' });
+  const res = await fetch(BASE + path, { headers: { 'user-agent': UA, cookie: cookieHeader(cookies) }, redirect: 'manual', signal: AbortSignal.timeout(20_000) });
   mergeCookies(cookies, res);
   return { status: res.status, location: res.headers.get('location'), html: await res.text() };
 }
@@ -47,7 +47,7 @@ const POSTS = /^\/(edu_battles\/play\/\d+|edu_battles\/check\/\d+|edu_randomtask
 export async function post(cookies, path, form, headers = {}) {
   if (!POSTS.test(path)) throw new Error('bad path');
   const res = await fetch(BASE + path, {
-    method: 'POST', redirect: 'manual', body: new URLSearchParams(form),
+    method: 'POST', redirect: 'manual', body: new URLSearchParams(form), signal: AbortSignal.timeout(20_000),
     headers: { 'user-agent': UA, cookie: cookieHeader(cookies), 'content-type': 'application/x-www-form-urlencoded', referer: BASE + '/', ...headers },
   });
   mergeCookies(cookies, res);

@@ -1,20 +1,9 @@
-import { login, get, post, parseBattles, parseBattle, parseTask, parseStats, parseResult } from './mathebattle.js';
+import { get, post, parseBattles, parseBattle, parseTask, parseStats, parseResult } from './mathebattle.js';
+import { seal, open } from './crypto.js';
+import { accounts } from './accounts.js';
+import { contact } from './contact.js';
 
-// The session cookies travel to the browser AES-GCM encrypted, so the worker keeps no state.
-async function key(env) {
-  const raw = Uint8Array.from(atob(env.SESSION_KEY), c => c.charCodeAt(0));
-  return crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['encrypt', 'decrypt']);
-}
-const b64 = u8 => btoa(String.fromCharCode(...u8));
-async function seal(env, obj) {
-  const iv = crypto.getRandomValues(new Uint8Array(12));
-  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await key(env), new TextEncoder().encode(JSON.stringify(obj))));
-  return b64(iv) + '.' + b64(ct);
-}
-async function open(env, token) {
-  const [iv, ct] = (token || '').split('.').map(s => Uint8Array.from(atob(s), c => c.charCodeAt(0)));
-  return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, await key(env), ct)));
-}
+// The Mathebattle session cookies travel to the browser AES-GCM sealed, so the worker keeps no Mathebattle state.
 // The task goes to the browser without its hidden fields; those come back sealed in a ticket,
 // so the browser can neither read the CSRF token nor point the answer anywhere else.
 async function withTicket(env, task) {
@@ -37,20 +26,25 @@ Schreibe nur Text, kein LaTeX und kein Markdown. Formeln schreibst du so, wie ma
 Unter der Aufgabe steht das Eingabeformular als Text, Felder als [Feld name], Auswahllisten als [Auswahl name: Optionen].
 Schließe mit einer Zeile "Ergebnis: ..." mit genau dem, was man ins Feld tippt: ohne "f(x) =" oder "y =", wenn das schon vor dem Feld steht.
 Bei genau einem Feld steht nach "Ergebnis:" nur der Wert, ohne Feldnamen (also "Ergebnis: x+2", nicht "term = x+2").
-Bei mehreren Feldern nennst du jedes Feld mit der Beschriftung, die davor steht (z. B. "Zähler: 3; Nenner: 4"), bei Auswahllisten die passende Option.`;
+Bei mehreren Feldern nennst du jedes Feld mit der Beschriftung, die davor steht (z. B. "Zähler: 3; Nenner: 4"), bei Auswahllisten die passende Option, in der Reihenfolge der Felder im Formular und durch ";" getrennt.`;
 async function explain(env, q, f, image) {
   const content = [{ type: 'text', text: `Aufgabe:\n${q}\n\nEingabeformular:\n${f || '(unbekannt)'}` }];
   // task images on mathebattle.de are public files; the diagram snapshot comes from the browser
   for (const m of q.matchAll(/src=['"](\/img\/[^'"]+)['"]/g)) content.push({ type: 'image_url', image_url: { url: 'https://mathebattle.de' + m[1] } });
   if (typeof image === 'string' && /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(image) && image.length < 2_000_000)
     content.push({ type: 'image_url', image_url: { url: image } });
+  const t0 = Date.now();
   const r = await fetch('https://api.deepseek.com/chat/completions', {
     method: 'POST',
     headers: { authorization: `Bearer ${env.DEEPSEEK_API_KEY}`, 'content-type': 'application/json' },
     body: JSON.stringify({ model: 'deepseek-flash', max_tokens: 20000, messages: [{ role: 'system', content: PROMPT }, { role: 'user', content }] }),
-  });
+    signal: AbortSignal.timeout(90_000), // a hanging AI call would stall "Battle lösen" forever
+  }).catch(e => { throw new Error(e.name === 'TimeoutError' ? 'Die KI hat zu lange gebraucht. Versuch es noch einmal.' : 'KI nicht erreichbar'); });
   if (!r.ok) throw new Error(`KI nicht erreichbar (${r.status})`);
-  const c = (await r.json()).choices?.[0];
+  const body = await r.json();
+  // timing for `wrangler tail`: no task text, no user
+  console.log('explain', JSON.stringify({ ms: Date.now() - t0, images: content.length - 1, finish: body.choices?.[0]?.finish_reason, usage: body.usage }));
+  const c = body.choices?.[0];
   const text = c?.message?.content?.trim();
   if (text) return text;
   // thinking can use up the whole budget before any answer is written
@@ -62,12 +56,8 @@ export default {
   async fetch(req, env) {
     const url = new URL(req.url);
     try {
-      if (url.pathname === '/api/login' && req.method === 'POST') {
-        const { username, password } = await req.json();
-        if (!username || !password) return json({ error: 'missing credentials' }, 400);
-        const { cookies } = await login(username, password);
-        return json({ session: await seal(env, cookies) });
-      }
+      const done = await accounts(req, env, url) ?? await contact(req, env, url);
+      if (done) return done;
       if (url.pathname === '/api/battles' && req.method === 'GET') {
         const cookies = await open(env, req.headers.get('x-session'));
         const page = await get(cookies, '/');
@@ -150,7 +140,7 @@ export default {
       }
     } catch (e) {
       // Only the message, never the request body: it holds the password.
-      return json({ error: e.message }, e.message === 'login failed' ? 401 : 502);
+      return json({ error: e.name === 'TimeoutError' ? 'MatheBattle antwortet gerade nicht.' : e.message },e.message === 'login failed' ? 401 : 502);
     }
     return env.ASSETS.fetch(req);
   },

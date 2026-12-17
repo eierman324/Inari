@@ -1,3 +1,21 @@
 .taste-skill
 shots
 .claude
+
+# Design kit: only what the pages load goes online. Its demo pages, photographs (some CC BY-SA)
+# and brand logos stay local, so nothing ships that would need a licence line on the site.
+assets/components/
+assets/objects/
+assets/photos/
+assets/scenes/
+assets/layout/img/
+assets/moments/_demo/
+assets/icons/demo/
+assets/ui/icons/
+assets/ui/_lab/
+assets/effects/*
+!assets/effects/fx.js
+!assets/effects/grain-gradient/
+assets/**/*.html
+assets/**/*.mjs
+assets/**/*.md

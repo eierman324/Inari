@@ -11,7 +11,7 @@
 .mp-win { background: var(--bg); border: 1px solid var(--line-2); border-radius: 18px; overflow: hidden; box-shadow: 0 40px 100px -40px rgba(0, 0, 0, .9); }
 .mp-bar { display: flex; align-items: center; gap: 8px; height: 46px; padding: 0 16px; border-bottom: 1px solid var(--line); }
 .mp-logo { display: inline-flex; align-items: center; gap: 6px; font-weight: 500; font-size: 15px; letter-spacing: -.02em; }
-.mp-logo svg { width: 16px; height: 16px; color: var(--accent); }
+.mp-logo img { width: 18px; height: 18px; }
 .mp-logo small { font-size: 10px; color: var(--muted); padding: 2px 6px; border-radius: 999px; background: var(--tint); }
 .mp-ava { margin-left: auto; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 700; color: var(--accent-ink); background: var(--accent); }
 .mp-body { padding: 20px; }
@@ -118,3 +118,75 @@
 }
 .mp-stage { height: 100%; width: 100%; display: grid; place-items: center; padding: clamp(24px, 4vw, 48px) clamp(24px, 4vw, 56px) clamp(48px, 6vw, 72px); }
 .mp-stage > .mp { width: min(100%, 460px); }
+
+/* ---- v4: the solve view (KI column left, task right), battle picks, repo ---- */
+.mp-solve { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 14px; padding: 16px; padding-right: var(--mp-cut, 16px); }
+.mp-ai, .mp-task { border-radius: 16px; border: 1px solid var(--line); background: var(--surface); padding: 14px; min-width: 0; }
+.mp-task { border-color: rgba(122, 162, 247, .45); box-shadow: 0 0 0 4px rgba(122, 162, 247, .08); }
+.mp-ai__head { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+.mp-orb { width: 26px; height: 26px; border-radius: 50%; flex: none; background: conic-gradient(from 0deg, #7aa2f7, #7fd1a0, #e8c170, #7aa2f7); box-shadow: 0 0 18px rgba(122, 162, 247, .55); animation: mp-spin 6s linear infinite; }
+.mp-ai__head b { display: block; font-size: 13px; }
+.mp-ai__head small { display: block; font-size: 11px; color: var(--muted); }
+.mp-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
+.mp-step { position: relative; display: grid; grid-template-columns: 22px 1fr; gap: 10px; padding-bottom: 12px; font-size: 13px; line-height: 1.45; }
+.mp-step::before { content: ""; position: absolute; left: 10.5px; top: 22px; bottom: 2px; width: 1px; background: var(--line-2); }
+.mp-step:last-child::before { display: none; }
+.mp-step > i { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font: 500 11px/1 "Reddit Sans", sans-serif; font-style: normal; background: var(--tint); color: var(--muted); }
+.mp-step.on > i { background: var(--accent); color: var(--accent-ink); box-shadow: 0 0 0 4px rgba(122, 162, 247, .2); }
+.mp-step span { color: var(--ink); }
+.mp-step code { font: 500 12px "JetBrains Mono", ui-monospace, monospace; color: var(--muted); display: block; }
+.mp-res { margin-top: 2px; padding: 10px 12px; border-radius: 12px; border: 1px solid rgba(122, 162, 247, .5); background: rgba(122, 162, 247, .12); font-size: 11px; color: var(--muted); }
+.mp-res b { display: block; font: 500 17px "JetBrains Mono", ui-monospace, monospace; color: var(--accent); }
+.mp-task .mp-formula { font-size: 22px; margin: 10px 0 14px; }
+.mp-task .mp-field { font-size: 15px; }
+.mp-task .mp-field span { height: 42px; font-size: 16px; }
+.mp-task .mp-actions { grid-template-columns: 1fr; margin-top: 14px; }
+.mp-caret { display: inline-block; width: 2px; height: 1.1em; margin-left: 2px; background: var(--accent); vertical-align: -2px; animation: mp-blink 1s steps(2) infinite; }
+@keyframes mp-spin { to { transform: rotate(1turn); } }
+@keyframes mp-blink { 50% { opacity: 0; } }
+
+/* the hero's small card: Battle lösen running */
+.mp-run { background: var(--bg); border: 1px solid var(--line-2); border-radius: 16px; padding: 14px 16px; box-shadow: 0 24px 60px -24px rgba(0, 0, 0, .9); }
+.mp-run__head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+.mp-run__head b { font-size: 14px; }
+.mp-run__bar { height: 6px; border-radius: 99px; background: var(--tint); overflow: hidden; margin-bottom: 6px; }
+.mp-run__bar i { display: block; height: 100%; width: 100%; border-radius: inherit; background: linear-gradient(90deg, #7aa2f7, #7fd1a0); }
+.mp-run__line { display: flex; align-items: center; gap: 10px; padding: 6px 0; font-size: 13px; color: var(--muted); border-top: 1px solid var(--line); }
+.mp-run__line i { width: 18px; height: 18px; border-radius: 50%; flex: none; display: grid; place-items: center; font-style: normal; font-size: 11px; font-weight: 700; background: rgba(127, 209, 160, .16); color: var(--ok); }
+.mp-run__line b { color: var(--ink); }
+.mp-run .mp-pill.ok { background: var(--ok); color: #0b1a12; border-color: transparent; }
+
+/* battle with picks */
+.mp-pick { width: 18px; height: 18px; border-radius: 6px; flex: none; border: 1.5px solid var(--line-2); display: grid; place-items: center; }
+.mp-pick.on { background: var(--accent); border-color: var(--accent); }
+.mp-pick.on::after { content: ""; width: 8px; height: 4px; border: solid var(--accent-ink); border-width: 0 0 2px 2px; transform: translateY(-1px) rotate(-45deg); }
+.mp-pick.off { opacity: .35; }
+.mp-cta { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; }
+.mp-cta .mp-btn { height: 34px; }
+.mp-cta small { font-size: 11px; color: var(--muted); margin-left: auto; }
+.mp-type.is-done .mp-type__name, .mp-type.is-done .mp-type__meta { color: var(--muted); }
+
+/* repository */
+.mp-repo__head { display: flex; align-items: center; gap: 10px; padding: 14px 16px; border-bottom: 1px solid var(--line); font-size: 14px; }
+.mp-repo__head img { width: 22px; height: 22px; padding: 3px; border-radius: 6px; background: #f6f8fa; }
+.mp-repo__head b { font-weight: 500; }
+.mp-repo__tags { display: flex; gap: 6px; margin-left: auto; }
+.mp-files { list-style: none; margin: 0; padding: 4px 0; }
+.mp-files li { display: grid; grid-template-columns: 20px minmax(0, 11em) minmax(0, 1fr); gap: 10px; align-items: center; padding: 10px 16px; font-size: 13px; border-bottom: 1px solid var(--line); }
+.mp-files li:last-child { border-bottom: 0; }
+.mp-files img, .mp-files svg { width: 16px; height: 16px; }
+.mp-files svg { fill: none; stroke: var(--muted); stroke-width: 1.5; }
+.mp-files span { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mp-files em { font-style: normal; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (prefers-reduced-motion: reduce) { .mp-orb, .mp-caret { animation: none; } }
+/* the hero window: two columns parted by a line, no boxes inside the window */
+.mp-solve--flat { gap: 0; padding: 0; }
+.mp-solve--flat > .mp-ai, .mp-solve--flat > .mp-task { border: 0; border-radius: 0; background: none; box-shadow: none; padding: 18px; }
+.mp-solve--flat > .mp-task { border-left: 1px solid var(--line); padding-right: var(--mp-cut, 18px); }
+.mp-solve--flat .mp-res { background: none; }
+.mp-field--line span { border: 0; border-bottom: 2px solid var(--accent); border-radius: 0; box-shadow: none; background: none; padding: 0 4px; }
+.mp .mp-stat { background: none; }
+/* the kit's .ui reset (ui/base.css, loaded later) zeroes list padding: put the rows' own back */
+.mp li.mp-type { padding: 10px 12px; }
+.mp li.mp-step { padding-bottom: 12px; }
+.mp .mp-files li { padding: 10px 16px; }

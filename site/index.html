@@ -1,13 +1,13 @@
 <!doctype html>
-<html lang="de" data-type="software" data-radius="round" data-ground="sky" data-buttons="tonal" data-motion>
+<html lang="de" data-type="software" data-radius="round" data-ground="sage" data-buttons="arrow" data-motion>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>MathePeace: Mathebattle, aufgeräumt und mit Rechenweg</title>
-<meta name="description" content="Inoffizielle Oberfläche für Mathebattle: deine Battles auf einer ruhigen Seite, Abgeben mit sofortiger Rückmeldung und auf Wunsch ein Lösungsweg von der KI. Kostenlos und Source-available.">
+<title>MathePeace: MatheBattle-Oberfläche mit KI-Lösungsweg</title>
+<meta name="description" content="Inoffizielle Oberfläche für MatheBattle: deine Battles auf einer aufgeräumten Seite, ein Lösungsweg von der KI zu jeder Aufgabe und auf Wunsch ganze Aufgabentypen automatisch gelöst. Zurzeit kostenlos und Source-available.">
 <meta property="og:type" content="website">
-<meta property="og:title" content="MathePeace: Mathebattle, aufgeräumt">
-<meta property="og:description" content="Deine Mathebattle-Aufgaben auf einer ruhigen Seite, mit Rechenweg auf Knopfdruck. Ein inoffizielles Source-available-Projekt.">
+<meta property="og:title" content="MathePeace: MatheBattle-Oberfläche mit KI-Lösungsweg">
+<meta property="og:description" content="Deine MatheBattle-Aufgaben auf einer aufgeräumten Seite, mit Lösungsweg von der KI. Zurzeit kostenlos, ohne Werbung, Source-available.">
 <meta property="og:image" content="https://mathepeace.eierman.cc/share.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
@@ -15,7 +15,7 @@
 <link rel="canonical" href="https://mathepeace.eierman.cc/">
 <meta name="site-kind" content="software">
 <meta name="page-type" content="software">
-<link rel="stylesheet" href="/fonts/fonts.css">
+<link rel="stylesheet" href="fonts/fonts.css">
 <link rel="stylesheet" href="assets/system.css">
 <link rel="stylesheet" href="assets/ui/cards.css">
 <link rel="stylesheet" href="assets/motion/motion.css">
@@ -36,94 +36,85 @@
   --display-tracking-xl: -0.04em;
 }
 </style>
-<link rel="stylesheet" href="mock.css?v=2">
+<link rel="stylesheet" href="mock.css?v=5">
 <link rel="stylesheet" href="assets/ui/base.css">
-<link rel="stylesheet" href="assets/ui/window/fragment.css">
-<link rel="stylesheet" href="assets/ui/doc/fragment.css">
-<link rel="stylesheet" href="assets/ui/checklist/fragment.css">
-<link rel="stylesheet" href="assets/ui/files/fragment.css">
-<link rel="stylesheet" href="assets/ui/notify/fragment.css">
 <link rel="stylesheet" href="assets/diagrams/diagram.css">
 <script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
 <script src="assets/backgrounds/backgrounds.js"></script>
 <script>document.documentElement.classList.add('mo-js');setTimeout(()=>document.documentElement.classList.add('mo-safe'),2500)</script>
-<link rel="modulepreload" href="assets/moments/moments.js">
-<link rel="modulepreload" href="assets/moments/lib.js">
-<link rel="modulepreload" href="assets/moments/pinned-chapters/moment.js">
 <style>
-  /* app-frame (sections-library.md, app-frame) */
-  .app.ui { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); margin-top: var(--s-7); background: var(--u-bg); border: 1px solid var(--u-border); border-radius: var(--u-r); box-shadow: var(--u-shadow); }
-  .app > .app__pane { position: relative; min-width: 0; min-height: 0; overflow: hidden; }
-  .app > .app__pane + .app__pane { border-left: 1px solid var(--u-line); }
-  .app > .app__pane > .ui-panel { width: 100%; border: 0; border-radius: 0; box-shadow: none; }
-  .app > .app__pane::after { content: ""; position: absolute; inset: auto 0 0 0; height: 64px; background: linear-gradient(transparent, var(--u-bg)); pointer-events: none; }
-  .app .ui-doc { max-width: none; }
-  @media (min-width: 1024px) and (max-width: 1279px) { .app.ui { grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); } }
-  @media (max-width: 1023px) {
-    .app.ui { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
-    .app > .app__pane--list { max-height: 252px; }
-    .app > .app__pane--list::after { display: none; }
-    .app .ui-win__side { display: none; }
-    .app .ui-win__body { grid-template-columns: minmax(0, 1fr); }
-    .app > .app__pane + .app__pane { border-left: 0; border-top: 1px solid var(--u-line); }
-  }
-  @media (max-width: 639px) {
-    .app.ui { grid-template-rows: minmax(0, 1fr); }
-    .app > .app__pane--list { display: none; }
-    .app > .app__pane + .app__pane { border-top: 0; }
-  }
-  /* the menu card's panel */
-  .nav__menu .menu-card .panel { --p-h: 160px; }
-  #ablauf .mo-pc__visual .stage { overflow: clip; }
-  @media (max-width: 400px) { .closing__cta .btn--xl { padding-inline: 24px; font-size: 16px; } }
-  @media (max-width: 639px) { #datenschutz .frame--split { height: 280px; } }
-  #fragen .roadmap { height: 240px; margin-top: var(--s-5); }
-  @media (max-width: 639px) { #fragen .roadmap { height: 400px; } #fragen .faq__item { padding-bottom: 64px; } }
+  /* hero collage: the solve view cut by the frame, the Battle-lösen card over its lower left */
+  .hero__art > .ly-piece--note { left: var(--s-6); bottom: var(--s-6); width: 300px; z-index: 2; }
+  .hero__art .mp-win { --mp-cut: var(--ly-cut-room); }
+  @media (max-width: 1023px) { .hero__art > .ly-piece--note { left: var(--s-4); bottom: var(--s-4); width: 270px; } }
+  @media (max-width: 639px) { .hero__art .mp-ai { display: none; } .hero__art .mp-solve { grid-template-columns: minmax(0, 1fr); } }
+  .hero__art .loop-pause:focus-visible { outline-color: #0b0d12; }
+  /* app-frame: overview beside the open battle, one window across the wrap */
+  #oberflaeche .mp { margin-top: var(--s-7); }
+  #oberflaeche .mp-split > .mp-body:first-child .mp-card:nth-child(n+5) { display: none; }
+  @media (max-width: 639px) { #oberflaeche .mp-split > .mp-body:first-child { display: none; } }
+  /* feature cards */
+  #ki .panel { --p-h: 300px; }
+  @media (min-width: 640px) and (max-width: 1279px) { #ki { --h: 2; } }
+  #ki .stage .mp { width: 100%; }
+  @media (max-width: 639px) { #ki .panel { --p-h: 268px; } }
+  /* source-available: the repository beside the text */
+  #frei .repo { height: 560px; }
+  @media (max-width: 1023px) { #frei .repo { height: 420px; } }
+  @media (max-width: 639px) { #frei .repo { height: 340px; } #frei .mp-files li { grid-template-columns: 20px minmax(0, 1fr); } #frei .mp-files em { display: none; } }
+  .close__word { line-height: 1.04; }
+  @media (max-width: 639px) { .close__word { font-size: 14.5vw; } }
+  #fragen .faq__item { padding-bottom: var(--s-5); }
+  #fragen .roadmap { height: 400px; margin-top: var(--s-5); }
+  @media (min-width: 1024px) { #datenschutz .frame--split { height: 660px; } }
+  @media (max-width: 639px) { #fragen .roadmap { height: 440px; } }
+  @media (min-width: 1024px) and (max-width: 1279px) { #ki .grid > .card:nth-child(3) { grid-column: 1 / -1; } }
 </style>
 </head>
 <body>
 <!-- type: software (site-kind software)
-     deal: hero split, nav nav-mega, close close-type, footer footer-statement, rhythm dark-band, buttons tonal, mark arc,
-           palette custom calm blue (owner's choice, was lunar-grey-bronze), type reddit (outfit failed hero-lines at 45 characters), ground sky, effect grain-gradient (hero frame)
-     moments: pinned-chapters in #ablauf -->
-
+     deal: hero collage, nav nav-mega, close close-word (owner found the full-width button too big), footer footer-columns, rhythm surface-pairs, buttons arrow, mark: the client's own logo,
+           palette: the app's own dark calm blue (the client's colours; dealt sky-sand's magenta would clash with the product UI on every screen),
+           type: reddit kept (the app's own self-hosted face; dealt mona would load from Google, which the privacy policy rules out), ground sage, effect grain-gradient (hero frame)
+     moments: iris-opens in #frei -->
 <header class="nav">
   <div class="wrap nav__bar">
     <a class="skip-link" href="#top">Zum Inhalt</a>
-    <a class="nav__logo" href="#top"><span class="mark" data-mark="arc" aria-hidden="true"></span>MathePeace</a>
+    <a class="nav__logo" href="#top"><img src="logo.svg" alt="">MathePeace</a>
     <nav class="nav__links" aria-label="Hauptmenü">
       <div class="nav__item">
-        <a class="nav__link" href="#erweiterung">Oberfläche <svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+        <a class="nav__link" href="#oberflaeche">App <svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
         <div class="nav__menu">
           <div class="wrap grid">
             <div class="menu-col span-3">
-              <p class="t-label">Oberfläche</p>
-              <a href="#erweiterung">Battles<span>Offen, vorbei, Fortschritt</span></a>
-              <a href="#ablauf">Ablauf<span>Vom Login zur Abgabe</span></a>
+              <p class="t-label">App</p>
+              <a href="#oberflaeche">Battles<span>Offen, vorbei, Fortschritt</span></a>
+              <a href="#ki">KI<span>Erklären, eintragen, lösen</span></a>
             </div>
             <div class="menu-col span-3">
               <p class="t-label">Projekt</p>
+              <a href="#frei">Source-available<span>Code unter FSL</span></a>
               <a href="#datenschutz">Datenschutz<span>Was den Browser verlässt</span></a>
-              <a href="#fragen">Fragen<span>Kosten, Passwort, Mitmachen</span></a>
             </div>
-            <a class="menu-card span-3 start-10" href="#fragen">
+            <a class="menu-card span-3 start-10" href="#ki">
               <div class="panel">
-                <div class="stage stage--fade-b"><div class="at-rise fit" style="--fit-max:340px;--ax:24px;--ay:24px">
-                  <div class="ui ui-panel ui-checks" data-ui="checklist">
-                    <div class="ui-checks__head"><div class="ui-title">Was schon geht</div><span class="ui-spacer"></span><div class="ui-meta" data-checks-count>4 von 4</div></div>
-<div class="ui-checks__bar"><i data-checks-bar style="--k:1"></i></div>
-<ul class="ui-checks__list"><li class="ui-check is-done"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label">Login und Battles</span></li><li class="ui-check is-done"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label">Aufgaben auf einen Bildschirm</span></li><li class="ui-check is-done"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label">Abgeben mit Rückmeldung</span></li><li class="ui-check is-done"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label">Lösungsweg mit KI</span></li></ul>
-                  </div>
+                <div class="stage stage--fade-b"><div class="at-rise fit" style="--fit-max:300px;--ax:24px;--ay:24px">
+                  <div class="mp ui" aria-hidden="true"><div class="mp-run">
+                    <div class="mp-run__head"><b>Battle lösen</b><span class="mp-pill ok">2 von 3</span></div>
+                    <div class="mp-run__bar"><i style="width:66%"></i></div>
+                    <div class="mp-run__line"><i>✓</i><span><b>Aufgabe 1</b> richtig</span></div>
+                    <div class="mp-run__line"><i>✓</i><span><b>Aufgabe 2</b> richtig</span></div>
+                  </div></div>
                 </div></div>
               </div>
-              <span class="t-card">Fahrplan</span>
-              <span class="t-small muted">Was als Nächstes kommt</span>
+              <span class="t-card">Battle lösen</span>
+              <span class="t-small muted">Ganze Aufgabentypen automatisch</span>
             </a>
           </div>
         </div>
       </div>
-      <div class="nav__item"><a class="nav__link" href="#ablauf">Ablauf</a></div>
-      <div class="nav__item"><a class="nav__link" href="#datenschutz">Datenschutz</a></div>
+      <div class="nav__item"><a class="nav__link" href="#ki">KI</a></div>
+      <div class="nav__item"><a class="nav__link" href="#frei">Code</a></div>
       <div class="nav__item"><a class="nav__link" href="#fragen">Fragen</a></div>
     </nav>
     <div class="nav__actions">
@@ -134,123 +125,186 @@
     </button>
   </div>
 </header>
-
 <main id="top">
-  <section class="hero hero--split" data-enter aria-labelledby="hero-h">
+  <section class="hero hero--collage" data-enter aria-labelledby="hero-h">
     <div class="wrap"><div class="hero-text grid hero__grid">
       <div class="hero__text span-5">
-        <p class="hero__kicker"><span class="dot" aria-hidden="true"></span>Inoffiziell für Mathebattle · Beta</p>
-        <h1 id="hero-h">Mathebattle, aber aufgeräumt</h1>
-        <p class="hero__lead">MathePeace ist eine neue Oberfläche für dein Mathebattle-Konto. Deine Battles auf einer ruhigen Seite, jede Aufgabe auf einem Bildschirm und auf Knopfdruck ein Lösungsweg von der KI. Abgeben tust du selbst. Kostenlos und Source-available.</p>
-        <div class="btn-row"><a class="btn btn--primary" href="/app/">App öffnen<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a><a class="btn btn--secondary" href="https://github.com/eierman324/MathePeace">Code auf GitHub</a></div>
+        <h1 id="hero-h">MatheBattle-Oberfläche mit KI-Lösungsweg</h1>
+        <p class="hero__lead">MathePeace zeigt deine Battles und Aufgaben auf einer aufgeräumten Seite. Die KI erklärt jeden Rechenweg und löst auf Wunsch ganze Aufgabentypen.</p>
+        <div class="btn-row"><a class="btn btn--primary" href="/app/">App öffnen<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a><a class="btn btn--secondary" href="https://github.com/eierman324/MathePeace">Quellcode ansehen</a></div>
+        <p class="hero__proof">Zurzeit 0 €, ohne Werbung, Code unter FSL.</p>
       </div>
-      <div class="hero__media span-6 start-7" data-fx="grain-gradient" data-fx-seed="7" role="img" aria-label="Eine Aufgabe in MathePeace: lineare Gleichung mit Antwortfeld, darüber der Lösungsweg der KI">
-        <div class="mp-stage" aria-hidden="true"><div class="mp mp-hero"><div class="mp-win"><div class="mp-bar"><span class="mp-logo"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M2.5 21.5V12a9.5 9.5 0 0 1 19 0v9.5h-6V12a3.5 3.5 0 0 0-7 0v9.5z"/></svg>MathePeace<small>Beta</small></span><span class="mp-ava">L</span></div><div class="mp-body">
-  <span class="mp-back">← Zurück</span>
-  <p class="mp-eyebrow">Lineare Gleichungen</p>
-  <p class="mp-q">Löse nach <i>x</i> auf:</p>
-  <p class="mp-formula">3(x − 2) = 2x + 7</p>
-  <div class="mp-field">x =<span>13</span></div>
-  <p class="mp-preview">x = 13</p>
-  <div class="mp-actions"><span class="mp-btn pri">Abgeben</span><span class="mp-btn">Lösungsweg erklären</span></div>
-</div></div><div class="mp-modal">
-  <div class="mp-modal__head"><p class="mp-eyebrow">Lösungsweg erklären</p><span class="mp-btn" style="height:28px;padding:0 10px;font-size:11px">Schließen</span></div>
-  <div class="mp-modal__text">
-    <p><span class="n">1</span>Klammer auflösen: 3x − 6 = 2x + 7</p>
-    <p><span class="n">2</span>2x abziehen: x − 6 = 7</p>
-    <p><span class="n">3</span>6 addieren: x = 13</p>
-    <div class="mp-result">Ergebnis: 13</div>
-  </div>
-  <p class="mp-modal__note">Erklärt von einer KI, kann Fehler enthalten.</p>
-</div></div></div>
+      <div class="hero__art span-6 start-7" data-fx="grain-gradient" data-fx-seed="11" role="img" aria-label="MathePeace löst eine Aufgabe: links der Lösungsweg der KI in drei Schritten, rechts die Aufgabe mit dem eingetragenen Ergebnis, darüber der Fortschritt von „Battle lösen“">
+        <div class="ly-piece ly-piece--main mp ui" aria-hidden="true"><div class="mp-win">
+          <div class="mp-bar"><span class="mp-logo"><img src="logo.svg" alt="">MathePeace<small>Beta</small></span><span class="mp-ava ly-cut-hide">L</span></div>
+          <div class="mp-solve mp-solve--flat">
+            <div class="mp-ai">
+              <div class="mp-ai__head"><span class="mp-orb"></span><div><b>Lösungsweg</b><small>von der KI</small></div></div>
+              <ol class="mp-steps">
+                <li class="mp-step"><i>1</i><span>Klammer auflösen<code>3x − 6 = 2x + 7</code></span></li>
+                <li class="mp-step"><i>2</i><span>2x abziehen<code>x − 6 = 7</code></span></li>
+                <li class="mp-step on"><i>3</i><span>6 addieren<code>x = 13</code></span></li>
+              </ol>
+              <div class="mp-res">Ergebnis<b>13</b></div>
+            </div>
+            <div class="mp-task">
+              <p class="mp-eyebrow">Lineare Gleichungen</p>
+              <p class="mp-q">Löse nach <i>x</i> auf:</p>
+              <p class="mp-formula">3(x − 2) = 2x + 7</p>
+              <div class="mp-field">x =<span>13<i class="mp-caret"></i></span></div>
+              <div class="mp-actions"><span class="mp-btn pri">Abgeben</span></div>
+            </div>
+          </div>
+        </div></div>
+        <div class="ly-piece ly-piece--note mp ui" aria-hidden="true" data-ly-steps="700">
+          <div class="mp-run">
+            <div class="mp-run__head"><b>Battle lösen</b><span class="mp-pill ok" data-step data-step-at="3">3 von 3</span></div>
+            <div class="mp-run__bar"><i></i></div>
+            <div class="mp-run__line" data-step><i>✓</i><span><b>Klammern</b> 2 Aufgaben richtig</span></div>
+            <div class="mp-run__line" data-step><i>✓</i><span><b>Brüche</b> 1 Aufgabe richtig</span></div>
+            <div class="mp-run__line" data-step><i>✓</i><span><b>Fertig</b> in 4 Minuten</span></div>
+          </div>
+        </div>
       </div>
     </div></div>
   </section>
 
-  <section class="section" id="erweiterung" aria-labelledby="erweiterung-h">
+  <section class="section" id="oberflaeche" aria-labelledby="oberflaeche-h">
     <div class="wrap">
       <div class="grid grid--top">
-        <h2 class="span-5" id="erweiterung-h">Alle Battles auf einen Blick</h2>
-        <p class="span-6 start-7">Deine Battles stehen getrennt nach offen und vorbei, mit Enddatum. Ein Klick zeigt jedes Battle mit seinem Fortschritt pro Aufgabentyp, und mit „Spielen“ geht es direkt zur Aufgabe. <a class="link" href="#ablauf">Ablauf ansehen</a></p>
+        <h2 class="span-5" id="oberflaeche-h">Deine Battles auf einer Seite</h2>
+        <p class="span-6 start-7">Offen und vorbei getrennt, jedes Battle mit Enddatum und Fortschritt pro Aufgabentyp. Dieselben Daten wie auf MatheBattle, aber ein Klick bringt dich direkt zur Aufgabe, auch auf dem Handy.</p>
       </div>
-      <div class="mp" role="img" aria-label="Die Oberfläche von MathePeace: links deine offenen Battles mit Enddatum, rechts ein Battle mit Fortschritt pro Aufgabentyp"><div class="mp-win"><div class="mp-bar"><span class="mp-logo"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M2.5 21.5V12a9.5 9.5 0 0 1 19 0v9.5h-6V12a3.5 3.5 0 0 0-7 0v9.5z"/></svg>MathePeace<small>Beta</small></span><span class="mp-ava">L</span></div><div class="mp-split"><div class="mp-body">
-  <div class="mp-top"><div><p class="mp-eyebrow">Übersicht</p><p class="mp-h">Hallo Lea</p></div>
-    <div class="mp-stats"><div class="mp-stat hot"><b>4</b><span>offen</span></div><div class="mp-stat"><b>45</b><span>insgesamt</span></div></div></div>
-  <div class="mp-chips"><span class="on">Offen</span><span>Vorbei</span></div>
-  <p class="mp-course">Mathe 9a<i>4</i></p>
-  <div class="mp-cards"><div class="mp-card open"><div><span class="mp-pill open">offen</span></div><span class="mp-card__name">Lineare Gleichungen</span><span class="mp-card__foot"><span>bis 22.12.26</span><span class="mp-arrow"><svg viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" d="M5 12h14m-6-6 6 6-6 6"/></svg></span></span></div><div class="mp-card open"><div><span class="mp-pill soon">noch 2 Tage</span></div><span class="mp-card__name">Strahlensätze</span><span class="mp-card__foot"><span>bis 19.12.26</span><span class="mp-arrow"><svg viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" d="M5 12h14m-6-6 6 6-6 6"/></svg></span></span></div><div class="mp-card open"><div><span class="mp-pill open">offen</span></div><span class="mp-card__name">Bruchterme</span><span class="mp-card__foot"><span>bis 10.01.27</span><span class="mp-arrow"><svg viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" d="M5 12h14m-6-6 6 6-6 6"/></svg></span></span></div><div class="mp-card open"><div><span class="mp-pill open">offen</span></div><span class="mp-card__name">Potenzfunktionen</span><span class="mp-card__foot"><span>bis 18.01.27</span><span class="mp-arrow"><svg viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" d="M5 12h14m-6-6 6 6-6 6"/></svg></span></span></div></div>
-</div><div class="mp-body">
-  <span class="mp-back">← Alle Battles</span>
-  <div class="mp-head"><div><p class="mp-eyebrow">bis 22.12.26</p><p class="mp-h">Lineare Gleichungen</p>
-    <div class="mp-facts"><span class="mp-fact">Spielzeit <b>15 Min.</b></span><span class="mp-fact">Abzug bei Fehlern <b>nein</b></span></div></div>
-    <div class="mp-ring" style="--p:60"><div><b>60%</b><small>geschafft</small></div></div></div>
-  <p class="mp-course">Aufgabentypen<i>3</i></p>
-  <ul class="mp-types"><li class="mp-type"><span class="mp-type__num">1</span><span class="mp-ring sm done" style="--p:100"><b>✓</b></span><span class="mp-type__body"><span class="mp-type__name">Gleichungen mit Klammern</span><span class="mp-type__meta">alle 2 richtig</span></span><span class="mp-type__cta">Spielen</span></li><li class="mp-type"><span class="mp-type__num">2</span><span class="mp-ring sm" style="--p:50"><b>50%</b></span><span class="mp-type__body"><span class="mp-type__name">Gleichungen mit Brüchen</span><span class="mp-type__meta">1 von 2 richtig, noch 1</span></span><span class="mp-type__cta">Spielen</span></li><li class="mp-type"><span class="mp-type__num">3</span><span class="mp-ring sm" style="--p:0"><b>0%</b></span><span class="mp-type__body"><span class="mp-type__name">Textaufgaben</span><span class="mp-type__meta">0 von 1 richtig, noch 1</span></span><span class="mp-type__cta">Spielen</span></li></ul>
-</div></div></div></div>
+      <div class="mp ui" data-visual role="img" aria-label="Die App: links deine offenen Battles mit Enddatum, rechts ein Battle mit Fortschritt pro Aufgabentyp, zwei Typen zum Lösen ausgewählt"><div class="mp-win" aria-hidden="true">
+        <div class="mp-bar"><span class="mp-logo"><img src="logo.svg" alt="">MathePeace<small>Beta</small></span><span class="mp-ava">L</span></div>
+        <div class="mp-split">
+          <div class="mp-body">
+            <div class="mp-top"><div><p class="mp-eyebrow">Übersicht</p><p class="mp-h">Hallo Lea</p></div>
+              <div class="mp-stats"><div class="mp-stat hot"><b>4</b><span>offen</span></div><div class="mp-stat"><b>45</b><span>insgesamt</span></div></div></div>
+            <div class="mp-chips"><span class="on">Offen</span><span>Vorbei</span></div>
+            <p class="mp-course">Mathe 9a<i>4</i></p>
+            <div class="mp-cards">
+              <div class="mp-card open"><div><span class="mp-pill open">offen</span></div><span class="mp-card__name">Lineare Gleichungen</span><span class="mp-card__foot"><span>bis 22.12.26</span><span class="mp-arrow"><svg viewBox="0 0 12 12"><path d="M2 6h7M6 3l3 3-3 3" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></span></span></div>
+              <div class="mp-card open"><div><span class="mp-pill open">offen</span></div><span class="mp-card__name">Brüche und Terme</span><span class="mp-card__foot"><span>bis 08.01.27</span><span class="mp-arrow"><svg viewBox="0 0 12 12"><path d="M2 6h7M6 3l3 3-3 3" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></span></span></div>
+              <div class="mp-card open"><div><span class="mp-pill soon">bald</span></div><span class="mp-card__name">Quadratische Funktionen</span><span class="mp-card__foot"><span>ab 12.01.27</span><span class="mp-arrow"><svg viewBox="0 0 12 12"><path d="M2 6h7M6 3l3 3-3 3" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></span></span></div>
+              <div class="mp-card open"><div><span class="mp-pill open">offen</span></div><span class="mp-card__name">Prozentrechnung</span><span class="mp-card__foot"><span>bis 15.01.27</span><span class="mp-arrow"><svg viewBox="0 0 12 12"><path d="M2 6h7M6 3l3 3-3 3" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></span></span></div>
+            </div>
+          </div>
+          <div class="mp-body">
+            <span class="mp-back">← Alle Battles</span>
+            <div class="mp-head"><div><p class="mp-eyebrow">bis 22.12.26</p><p class="mp-h">Lineare Gleichungen</p>
+              <div class="mp-facts"><span class="mp-fact">Spielzeit <b>15 Min.</b></span><span class="mp-fact">Abzug bei Fehlern <b>nein</b></span></div></div>
+              <div class="mp-ring" style="--p:60"><div><b>60%</b><small>geschafft</small></div></div></div>
+            <div class="mp-cta"><span class="mp-btn pri">Battle lösen</span><span class="mp-btn">Alle auswählen</span><small>2 ausgewählt</small></div>
+            <ul class="mp-types">
+              <li class="mp-type is-done"><span class="mp-pick off"></span><span class="mp-ring sm done" style="--p:100"><svg viewBox="0 0 16 16" width="14" height="14"><path d="m4 8.4 2.6 2.6L12 5.6" fill="none" stroke="#7fd1a0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="mp-type__body"><span class="mp-type__name">Gleichungen mit Klammern</span><span class="mp-type__meta">5 von 5 richtig</span></span></li>
+              <li class="mp-type"><span class="mp-pick on"></span><span class="mp-ring sm" style="--p:40"><b>2/5</b></span><span class="mp-type__body"><span class="mp-type__name">Gleichungen mit Brüchen</span><span class="mp-type__meta">noch 3 richtige</span></span><span class="mp-type__cta">Üben</span></li>
+              <li class="mp-type"><span class="mp-pick on"></span><span class="mp-ring sm" style="--p:20"><b>1/5</b></span><span class="mp-type__body"><span class="mp-type__name">Textaufgaben</span><span class="mp-type__meta">noch 4 richtige</span></span><span class="mp-type__cta">Üben</span></li>
+              <li class="mp-type"><span class="mp-pick"></span><span class="mp-ring sm" style="--p:0"><b>0/5</b></span><span class="mp-type__body"><span class="mp-type__name">Gleichungssysteme</span><span class="mp-type__meta">noch 5 richtige</span></span><span class="mp-type__cta">Üben</span></li>
+            </ul>
+          </div>
+        </div>
+      </div></div>
     </div>
   </section>
 
-  <section class="section" id="ablauf" style="--h: 2; --hm: 1" data-moment="pinned-chapters" aria-labelledby="ablauf-h">
-    <div class="wrap mo-pc__grid">
-      <div class="mo-pc__text">
-        <h2 id="ablauf-h">Eine Aufgabe in 3 Schritten</h2>
-        <ol class="mo-pc__steps">
-          <li class="mo-pc__step">
-            <h3>Login mit deinem Mathebattle-Konto</h3>
-            <p>Deine Zugangsdaten speichert nur dein Browser. Danach lädt MathePeace deine Battles von selbst, getrennt nach offen und vorbei.</p>
-            <figure class="mo-pc__visual" role="img" aria-label="Deine offenen Battles nach dem Login">
-              <div class="stage"><div class="mp-stage" aria-hidden="true"><div class="mp"><div class="mp-win"><div class="mp-bar"><span class="mp-logo"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M2.5 21.5V12a9.5 9.5 0 0 1 19 0v9.5h-6V12a3.5 3.5 0 0 0-7 0v9.5z"/></svg>MathePeace<small>Beta</small></span><span class="mp-ava">L</span></div><div class="mp-body"><div class="mp-chips"><span class="on">Offen</span><span>Vorbei</span></div><div class="mp-cards"><div class="mp-card open"><div><span class="mp-pill open">offen</span></div><span class="mp-card__name">Lineare Gleichungen</span><span class="mp-card__foot"><span>bis 22.12.26</span><span class="mp-arrow"><svg viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" d="M5 12h14m-6-6 6 6-6 6"/></svg></span></span></div><div class="mp-card open"><div><span class="mp-pill soon">noch 2 Tage</span></div><span class="mp-card__name">Strahlensätze</span><span class="mp-card__foot"><span>bis 19.12.26</span><span class="mp-arrow"><svg viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" d="M5 12h14m-6-6 6 6-6 6"/></svg></span></span></div></div></div></div></div></div></div>
-            </figure>
-          </li>
-          <li class="mo-pc__step">
-            <h3>Aufgabe lösen, Hilfe auf Knopfdruck</h3>
-            <p>Jede Aufgabe passt auf einen Bildschirm, Schaubilder lassen sich vergrößern. Hängst du fest, erklärt die KI den Lösungsweg. Sie bekommt nur die Aufgabe, ohne Namen und ohne Konto.</p>
-            <figure class="mo-pc__visual" role="img" aria-label="Der Lösungsweg der KI zu einer linearen Gleichung">
-              <div class="stage"><div class="mp-stage" aria-hidden="true"><div class="mp"><div class="mp-modal">
-  <div class="mp-modal__head"><p class="mp-eyebrow">Lösungsweg erklären</p><span class="mp-btn" style="height:28px;padding:0 10px;font-size:11px">Schließen</span></div>
-  <div class="mp-modal__text">
-    <p><span class="n">1</span>Klammer auflösen: 3x − 6 = 2x + 7</p>
-    <p><span class="n">2</span>2x abziehen: x − 6 = 7</p>
-    <p><span class="n">3</span>6 addieren: x = 13</p>
-    <div class="mp-result">Ergebnis: 13</div>
-  </div>
-  <p class="mp-modal__note">Erklärt von einer KI, kann Fehler enthalten.</p>
-</div></div></div></div>
-            </figure>
-          </li>
-          <li class="mo-pc__step">
-            <h3>Antwort selbst eintragen und abgeben</h3>
-            <p>Die Antwort tippst du selbst ein, eine Vorschau zeigt deinen Term schon beim Tippen. Nach dem Abgeben siehst du sofort, ob sie stimmt.</p>
-            <figure class="mo-pc__visual" role="img" aria-label="Rückmeldung nach dem Abgeben: richtig">
-              <div class="stage"><div class="mp-stage" aria-hidden="true"><div class="mp"><div class="mp-win"><div class="mp-bar"><span class="mp-logo"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M2.5 21.5V12a9.5 9.5 0 0 1 19 0v9.5h-6V12a3.5 3.5 0 0 0-7 0v9.5z"/></svg>MathePeace<small>Beta</small></span><span class="mp-ava">L</span></div><div class="mp-body">
-  <div class="mp-tstats" style="margin-bottom:14px"><span>Punkte <b>12</b></span><span class="ok">richtig <b>3</b></span><span>falsch <b>1</b></span></div>
-  <div class="mp-verdict"><b>Richtig!</b><span>Deine Eingabe: x = 13</span></div>
-  <p class="mp-q" style="margin-top:14px">Lösungsweg von Mathebattle: Klammer auflösen, dann x auf eine Seite bringen.</p>
-  <div class="mp-actions" style="grid-template-columns:1fr"><span class="mp-btn pri">Nächste Aufgabe</span></div>
-</div></div></div></div></div>
-            </figure>
-          </li>
-        </ol>
+  <section class="section" id="ki" style="--hm: 2" aria-labelledby="ki-h">
+    <div class="wrap">
+      <div class="section-head">
+        <h2 id="ki-h">KI-Hilfe für jede Aufgabe</h2>
+        <p>Hinter jedem Knopf rechnet DeepSeek, und du siehst jeden Schritt, bevor etwas abgegeben wird.</p>
       </div>
-      <div class="mo-pc__visuals frame"></div>
+      <div class="grid">
+        <article class="card card--row span-4 m-nolift">
+          <h3 class="t-card">Lösungsweg in Schritten</h3>
+          <p>Ein Klick auf „Lösungsweg erklären“, und die Schritte stehen links neben der Aufgabe, auch bei Schaubildern.</p>
+          <div class="panel"><div class="stage stage--fade-b"><div class="at-corner fit" style="--fit-max:320px" aria-hidden="true">
+            <div class="mp ui"><div class="mp-ai">
+              <div class="mp-ai__head"><span class="mp-orb"></span><div><b>Lösungsweg</b><small>Prozentrechnung</small></div></div>
+              <ol class="mp-steps">
+                <li class="mp-step"><i>1</i><span>Grundwert ist 80 €<code>G = 80</code></span></li>
+                <li class="mp-step"><i>2</i><span>Prozentsatz als Dezimalzahl<code>p = 0,15</code></span></li>
+                <li class="mp-step on"><i>3</i><span>Malnehmen<code>W = 80 · 0,15 = 12</code></span></li>
+              </ol>
+            </div></div>
+          </div></div></div>
+        </article>
+        <article class="card card--row span-4 m-nolift">
+          <h3 class="t-card">Ergebnis im Antwortfeld</h3>
+          <p>Ist das Feld noch leer, tippt die KI ihr Ergebnis hinein. Abgeben tust du selbst, nach einem Blick auf den Weg.</p>
+          <div class="panel"><div class="stage stage--fade-b"><div class="at-corner fit" style="--fit-max:320px" aria-hidden="true">
+            <div class="mp ui"><div class="mp-run">
+              <p class="mp-eyebrow">Prozentrechnung</p>
+              <p class="mp-q">Wie viel sind 15 % von 80 €?</p>
+              <p class="mp-q" style="margin:8px 0 12px">Ergebnis der KI: <b style="color:var(--accent)">12</b></p>
+              <div class="mp-field mp-field--line">W =<span>12<i class="mp-caret"></i></span></div>
+            </div></div>
+          </div></div></div>
+        </article>
+        <article class="card card--row span-4 m-nolift">
+          <h3 class="t-card">Battle lösen für ganze Typen</h3>
+          <p>Mit „Battle lösen“ rechnet sie Typ für Typ durch. Nach dem zweiten Fehler lässt sie einen Typ, wie er ist.</p>
+          <div class="panel"><div class="stage stage--fade-b"><div class="at-corner fit" style="--fit-max:320px" aria-hidden="true">
+            <div class="mp ui"><div class="mp-run">
+              <div class="mp-run__head"><b>Aufgabentyp 2 von 3</b><span class="mp-pill">läuft</span></div>
+              <div class="mp-run__bar"><i style="width:45%"></i></div>
+              <div class="mp-run__line"><i>✓</i><span><b>Klammern</b> fertig, 3 richtig</span></div>
+              <div class="mp-run__line"><i>✓</i><span><b>Brüche</b> Aufgabe 2 richtig</span></div>
+              <div class="mp-run__line"><i>·</i><span><b>Textaufgaben</b> wartet</span></div>
+            </div></div>
+          </div></div></div>
+        </article>
+      </div>
     </div>
   </section>
 
-  <section class="section ground-inverse" id="datenschutz" aria-labelledby="datenschutz-h">
+  <section class="section ground-surface" id="frei" data-moment="iris-opens" data-moment-opts='{"from": "base"}' aria-labelledby="frei-h">
     <div class="wrap">
       <div class="grid grid--top">
         <div class="span-5 stack-6">
-          <h2 id="datenschutz-h">Datenschutz bei Login und KI</h2>
-          <p class="t-lead">Deine Zugangsdaten speichert nur dein Browser. Beim Login gehen sie über unseren Server an Mathebattle, gespeichert werden sie dort nicht. Die KI sieht nur die Aufgabe, und nur wenn du auf „Lösungsweg erklären“ drückst.</p>
+          <h2 id="frei-h">Kostenlos und Source-available</h2>
+          <p class="t-lead">MathePeace kostet zurzeit nichts und zeigt keine Werbung. Der ganze Code liegt auf GitHub unter FSL, zum Lesen, Prüfen und Mitbauen.</p>
           <ul class="stack-4">
-            <li>Passwort nur im Speicher deines Browsers</li>
+            <li>Keine Werbung, kein Tracking</li>
+            <li>Fehler und Wünsche als Issue melden</li>
+            <li>Pull Requests sind willkommen</li>
+          </ul>
+          <p><a class="link" href="https://github.com/eierman324/MathePeace">Repository auf GitHub öffnen</a></p>
+        </div>
+        <div class="frame frame--lit repo span-6 start-7" data-visual>
+          <div class="stage"><div class="at-corner fit" style="--fit-max:520px;--ax:48px;--ay:48px">
+          <div class="mp ui" role="img" aria-label="Das Repository eierman324/MathePeace auf GitHub, öffentlich, FSL, mit Worker, App und dieser Seite"><div class="mp-win" aria-hidden="true">
+            <div class="mp-repo__head"><img src="assets/icons/github.svg" alt=""><span>eierman324 / <b>MathePeace</b></span><span class="mp-repo__tags"><span class="mp-pill">Public</span><span class="mp-pill">FSL</span></span></div>
+            <ul class="mp-files">
+              <li><svg viewBox="0 0 16 16"><path d="M2 4.5h4l1.5 1.5H14v6.5H2z"/></svg><span>src</span><em>Worker: Login, Aufgaben, KI</em></li>
+              <li><svg viewBox="0 0 16 16"><path d="M2 4.5h4l1.5 1.5H14v6.5H2z"/></svg><span>site/app</span><em>Die App im Browser</em></li>
+              <li><svg viewBox="0 0 16 16"><path d="M2 4.5h4l1.5 1.5H14v6.5H2z"/></svg><span>migrations</span><em>Datenbank für Konten</em></li>
+              <li><img src="assets/icons/javascript.svg" alt=""><span>src/index.js</span><em>Alle Wege zu MatheBattle</em></li>
+              <li><svg viewBox="0 0 16 16"><path d="M4 2h6l3 3v9H4z"/></svg><span>LICENSE</span><em>FSL</em></li>
+              <li><svg viewBox="0 0 16 16"><path d="M4 2h6l3 3v9H4z"/></svg><span>README.md</span><em>Selbst betreiben</em></li>
+            </ul>
+          </div></div>
+          </div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section ground-surface" id="datenschutz" aria-labelledby="datenschutz-h">
+    <div class="wrap">
+      <div class="grid grid--top">
+        <div class="span-5 stack-6">
+          <h2 id="datenschutz-h">Datenschutz in MathePeace</h2>
+          <p class="t-lead">Deine MatheBattle-Zugangsdaten liegen verschlüsselt bei uns, der Schlüssel getrennt von der Datenbank. Die KI sieht nur die Aufgabe, und nur wenn du auf „Lösungsweg erklären“ oder „Battle lösen“ drückst.</p>
+          <ul class="stack-4">
+            <li>Passwort nur verschlüsselt gespeichert</li>
             <li>Kein Log mit Zugangsdaten auf dem Server</li>
             <li>An DeepSeek kein Name und kein Konto</li>
           </ul>
-          <p><a class="link" href="/datenschutz">Datenschutzerklärung lesen</a> · <a class="link" href="https://github.com/eierman324/MathePeace">Quellcode prüfen</a></p>
+          <p><a class="link" href="/datenschutz">Datenschutzerklärung lesen</a></p>
         </div>
         <div class="frame frame--split span-6 start-7" data-visual>
-          <div class="dg" data-diagram><script type="application/json">{"layout":"lanes","alt":"Dein Browser spricht mit dem Cloudflare Worker. Der loggt dich bei Mathebattle ein, schickt nur die Aufgabe an DeepSeek und behält den Schlüssel.","input":{"label":"Dein Browser","icon":"ui:globe","sub":"speichert die Zugangsdaten","cap":false},"core":{"label":"Worker","icon":"cloudflare"},"lanes":[{"label":"DeepSeek","icon":"deepseek","done":true,"sub":"erklärt auf Knopfdruck","cap":false},{"label":"Mathebattle","icon":"ui:log-in","done":true,"sub":"Login und Aufgaben","cap":false},{"label":"Schlüssel","icon":"ui:lock","done":true,"sub":"bleibt im Worker","cap":false}]}</script></div>
+          <div class="dg" data-diagram><script type="application/json">{"layout":"lanes","alt":"Dein Browser spricht mit dem Cloudflare Worker. Der loggt dich bei MatheBattle ein, schickt nur die Aufgabe an DeepSeek und behält den Schlüssel.","input":{"label":"Dein Browser","icon":"ui:globe","sub":"Login mit Google, Discord oder E-Mail","cap":false},"core":{"label":"Worker","icon":"cloudflare"},"lanes":[{"label":"DeepSeek","icon":"deepseek","done":true,"sub":"rechnet auf Knopfdruck","cap":false},{"label":"MatheBattle","icon":"ui:log-in","done":true,"sub":"Login und Aufgaben","cap":false},{"label":"Schlüssel","icon":"ui:lock","done":true,"sub":"bleibt im Worker","cap":false}]}</script></div>
         </div>
       </div>
     </div>
@@ -260,49 +314,47 @@
     <div class="wrap">
       <div class="grid grid--top">
         <div class="span-5 stack-4">
-          <h2 id="fragen-h">Fragen zum Projekt</h2>
-          <p class="muted">Was fehlt, kannst du als Issue im Repository fragen.</p>
+          <h2 id="fragen-h">Fragen zu MathePeace</h2>
+          <p class="muted">Was hier fehlt, fragst du am besten als Issue im Repository.</p>
           <p><a class="link" href="https://github.com/eierman324/MathePeace/issues">Issue auf GitHub öffnen</a></p>
-          <div class="frame frame--lit roadmap" role="img" aria-label="Was MathePeace schon kann: Login und Battles, Aufgaben auf einen Bildschirm, Abgeben mit Rückmeldung, Lösungsweg mit KI">
+          <div class="frame frame--lit roadmap" role="img" aria-label="Was MathePeace schon kann: Login und Battles, Lösungsweg mit KI, Battle lösen, Aufgaben am Handy">
             <div class="stage stage--fade-b"><div class="at-rise fit" style="--fit-max:340px;--ay:32px" aria-hidden="true">
               <div class="ui ui-panel ui-checks" data-ui="checklist">
                 <div class="ui-checks__head"><div class="ui-title">Was schon geht</div><span class="ui-spacer"></span><div class="ui-meta" data-checks-count>4 von 4</div></div>
 <div class="ui-checks__bar"><i data-checks-bar style="--k:1"></i></div>
-<ul class="ui-checks__list"><li class="ui-check is-done"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label">Login und Battles</span></li><li class="ui-check is-done"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label">Aufgaben auf einen Bildschirm</span></li><li class="ui-check is-done"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label">Abgeben mit Rückmeldung</span></li><li class="ui-check is-done"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label">Lösungsweg mit KI</span></li></ul>
+<ul class="ui-checks__list"><li class="ui-check is-done"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label">Login und Battles</span></li><li class="ui-check is-done"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label">Lösungsweg mit KI</span></li><li class="ui-check is-done"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label">Battle lösen</span></li><li class="ui-check is-done"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label">Aufgaben am Handy</span></li></ul>
               </div>
             </div></div>
           </div>
         </div>
         <div class="faq span-6 start-7">
-          <div class="faq__item"><h3>Gehört MathePeace zu Mathebattle?</h3><p>Nein. MathePeace ist ein inoffizielles Schülerprojekt und nicht mit Mathebattle oder dessen Betreiber verbunden.</p></div>
-          <div class="faq__item"><h3>Kann ich es schon benutzen?</h3><p>Ja. Öffne die <a class="link" href="/app/">App</a> und melde dich mit deinem Mathebattle-Konto an. MathePeace ist noch Beta, Fehler meldest du am besten als Issue.</p></div>
-          <div class="faq__item"><h3>Gibt MathePeace Antworten automatisch ab?</h3><p>Nein. Du tippst jede Antwort selbst ein und gibst sie selbst ab. Auch die KI trägt nichts für dich ein.</p></div>
-          <div class="faq__item"><h3>Wo landet mein Passwort?</h3><p>Gespeichert nur in deinem Browser. Beim Login reicht der Server es an Mathebattle weiter, ohne es zu speichern oder zu loggen.</p></div>
-          <div class="faq__item"><h3>Was kostet das?</h3><p>Nichts. MathePeace ist kostenlos und ohne Werbung.</p></div>
-          <div class="faq__item"><h3>Darf ich mitmachen?</h3><p>Ja. Der Code steht unter FSL, Issues und Pull Requests sind willkommen.</p></div>
+          <div class="faq__item"><h3>Gehört MathePeace zu MatheBattle?</h3><p>Nein. MathePeace ist ein inoffizielles Schülerprojekt und nicht mit MatheBattle oder dessen Betreiber verbunden.</p></div>
+          <div class="faq__item"><h3>Was brauche ich für MathePeace?</h3><p>Ein MatheBattle-Konto. In der App meldest du dich mit Google, Discord oder E-Mail an und fügst es hinzu. MathePeace ist noch Beta.</p></div>
+          <div class="faq__item"><h3>Gibt MathePeace Antworten automatisch ab?</h3><p>Nur mit „Battle lösen“. Dann löst die KI die ausgewählten Typen und gibt ab, bis jeder fertig ist oder du abbrichst. Die Abgaben zählen bei MatheBattle wie deine eigenen, auch falsche.</p></div>
+          <div class="faq__item"><h3>Wo landet mein MatheBattle-Passwort?</h3><p>Mit AES-256-GCM verschlüsselt in deinem MathePeace-Konto, der Schlüssel getrennt von der Datenbank. Mit „Konto löschen“ ist alles weg.</p></div>
+          <div class="faq__item"><h3>Was kostet MathePeace?</h3><p>Zurzeit nichts. Wird der Betrieb, vor allem die KI, irgendwann zu teuer, kann MathePeace etwas kosten. Das steht dann vorher hier.</p></div>
         </div>
       </div>
     </div>
   </section>
 </main>
-
-<footer class="footer closing footer--statement" id="contact" aria-labelledby="close-h">
+<footer class="footer closing footer--columns" id="contact" aria-labelledby="close-h">
   <div class="wrap">
-    <div class="closing__cta close--type">
-      <div class="section-head">
-        <h2 id="close-h">Bereit für weniger Battle?</h2>
-        <p class="t-small muted">Melde dich mit deinem Mathebattle-Konto an. Kostenlos, ohne Werbung.</p>
+    <div class="closing__cta close--word">
+      <div class="section-head--split">
+        <div><h2 id="close-h">Dein MatheBattle-Konto in MathePeace</h2><p class="t-lead">Mit Google, Discord oder E-Mail anmelden, Konto hinzufügen, losrechnen. Zurzeit kostenlos.</p></div>
+        <a class="btn btn--primary" href="/app/">App öffnen<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
       </div>
-      <a class="btn btn--primary btn--xl btn--wide" href="/app/">App öffnen<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
+      <p class="close__word" aria-hidden="true">MathePeace</p>
     </div>
     <div class="closing__links">
       <div class="grid">
         <div class="span-6 stack-4">
-          <a class="nav__logo" href="#top"><span class="mark" data-mark="arc" aria-hidden="true"></span>MathePeace</a>
-          <p class="footer__lede">Inoffizielles Schülerprojekt, nicht verbunden mit Mathebattle oder dessen Betreiber.</p>
+          <a class="nav__logo" href="#top"><img src="logo.svg" alt="">MathePeace</a>
+          <p class="footer__lede">Inoffizielles Schülerprojekt, nicht verbunden mit MatheBattle oder dessen Betreiber.</p>
         </div>
-        <div class="span-2 footer__col"><h3>Oberfläche</h3><ul><li><a href="/app/">App öffnen</a></li><li><a href="#erweiterung">Battles</a></li><li><a href="#ablauf">Ablauf</a></li></ul></div>
-        <div class="span-2 footer__col"><h3>Projekt</h3><ul><li><a href="/datenschutz">Datenschutzerklärung</a></li><li><a href="/impressum">Impressum</a></li><li><a href="#fragen">Fragen</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>App</h3><ul><li><a href="#oberflaeche">Battles</a></li><li><a href="#ki">KI</a></li><li><a href="#fragen">Fragen</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Projekt</h3><ul><li><a href="/datenschutz">Datenschutzerklärung</a></li><li><a href="/impressum">Impressum</a></li><li><a href="#datenschutz">Datenschutz</a></li></ul></div>
         <div class="span-2 footer__col"><h3>Code</h3><ul><li><a href="https://github.com/eierman324/MathePeace">Repository</a></li><li><a href="https://github.com/eierman324/MathePeace/issues">Issues</a></li></ul></div>
       </div>
       <div class="footer__legal">
@@ -313,11 +365,9 @@
     </div>
   </div>
 </footer>
-
 <nav class="actionbar" aria-label="Schnellzugriff">
   <a class="btn btn--primary" href="/app/">App öffnen</a>
 </nav>
-
 <script>
 // in-page links (#...) glide instead of jumping; reduced motion keeps the jump
 document.addEventListener('click', e => {

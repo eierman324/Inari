@@ -8,12 +8,12 @@
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/fonts/fonts.css">
 <meta name="theme-color" content="#0b0d12">
-<link rel="stylesheet" href="/look.css?v=1">
-<link rel="stylesheet" href="/legal/legal.css?v=3">
+<link rel="stylesheet" href="/look.css?v=4">
+<link rel="stylesheet" href="/legal/legal.css?v=5">
 </head>
 <body class="home">
 <header class="bar">
-  <a class="logo" href="/"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M2.5 21.5V12a9.5 9.5 0 0 1 19 0v9.5h-6V12a3.5 3.5 0 0 0-7 0v9.5z"/></svg>MathePeace<small>Beta</small></a>
+  <a class="logo" href="/"><img src="/logo.svg" alt="">MathePeace<small>Beta</small></a>
   <a class="btn primary sm" href="/app/" style="margin-left:auto">App öffnen</a>
 </header>
 <main class="legal">
@@ -26,42 +26,59 @@
 
 <h2>2. Kurz gesagt</h2>
 <ul>
-<li>MathePeace speichert keine Daten über dich auf einem eigenen Server. Es gibt keine Datenbank, kein Nutzerkonto bei uns, keine Werbung und keine Analyse-Tools.</li>
-<li>Deine Mathebattle-Zugangsdaten bleiben in deinem Browser. Beim Login gehen sie einmal durch unseren Server zu Mathebattle und werden dabei weder gespeichert noch protokolliert.</li>
-<li>Die KI bekommt nur die Aufgabe, keinen Namen und kein Konto, und nur, wenn du auf „Lösungsweg erklären“ drückst.</li>
+<li>Für MathePeace meldest du dich mit Google, Discord oder einem E-Mail-Link an. Wir speichern dann deine E-Mail-Adresse und die MatheBattle-Zugänge, die du hinzufügst. Die Zugänge sind verschlüsselt, der Schlüssel liegt nicht in der Datenbank.</li>
+<li>Keine Werbung und keine Analyse-Tools.</li>
+<li>Die KI bekommt nur die Aufgabe, keinen Namen und kein Konto, und nur, wenn du auf „Lösungsweg erklären“ oder „Battle lösen“ drückst.</li>
 </ul>
 
 <h2>3. Hosting bei Cloudflare</h2>
-<p>Die Website und der Server-Teil („Worker“) laufen bei Cloudflare, Inc., 101 Townsend St, San Francisco, CA 94107, USA. Beim Aufruf verarbeitet Cloudflare technisch nötige Daten wie IP-Adresse, Zeitpunkt, aufgerufene Adresse und Browser-Kennung, um die Seite auszuliefern und vor Angriffen zu schützen. Rechtsgrundlage ist unser berechtigtes Interesse an einem sicheren, funktionierenden Angebot (Art. 6 Abs. 1 lit. f DSGVO). Cloudflare ist unter dem EU-US Data Privacy Framework zertifiziert. Wir selbst werten keine Zugriffsprotokolle aus.</p>
+<p>Die Website und der Server-Teil („Worker“) laufen bei Cloudflare, Inc., 101 Townsend St, San Francisco, CA 94107, USA. Beim Aufruf verarbeitet Cloudflare technisch nötige Daten wie IP-Adresse, Zeitpunkt, aufgerufene Adresse und Browser-Kennung, um die Seite auszuliefern und vor Angriffen zu schützen. Rechtsgrundlage ist unser berechtigtes Interesse an einem sicheren, funktionierenden Angebot (Art. 6 Abs. 1 lit. f DSGVO). Cloudflare ist unter dem EU-US Data Privacy Framework zertifiziert. Cloudflare verarbeitet diese Daten als unser Auftragsverarbeiter auf Grundlage eines Vertrags zur Auftragsverarbeitung (Art. 28 DSGVO). Wir selbst werten keine Zugriffsprotokolle aus.</p>
 
-<h2>4. Login und Aufgaben (Mathebattle)</h2>
-<p>MathePeace ist eine andere Oberfläche für dein bestehendes Mathebattle-Konto. Damit das geht, passiert Folgendes, jeweils nur, weil du es in der App auslöst (Art. 6 Abs. 1 lit. b und f DSGVO):</p>
+<h2>4. Login und Aufgaben (MatheBattle)</h2>
+<p>MathePeace ist eine andere Oberfläche für dein bestehendes MatheBattle-Konto. Damit das geht, passiert Folgendes, jeweils nur, weil du es in der App auslöst (Art. 6 Abs. 1 lit. b und f DSGVO):</p>
 <ul>
-<li><strong>Login:</strong> Benutzername und Passwort gehen von deinem Browser an unseren Worker und von dort an mathebattle.de. Der Worker speichert sie nicht und schreibt sie in kein Protokoll.</li>
-<li><strong>Sitzung:</strong> Die Sitzung, die Mathebattle nach dem Login vergibt, schickt der Worker verschlüsselt an deinen Browser zurück. Sie liegt nur dort (im Sitzungsspeicher des Tabs) und wird bei jeder Anfrage mitgeschickt.</li>
-<li><strong>Zugangsdaten merken:</strong> Nur wenn du „Auf diesem Gerät merken“ wählst, speichert dein Browser Benutzername und Passwort im lokalen Speicher (localStorage), damit du dich nicht jedes Mal neu anmelden musst. Sonst bleiben sie nur bis zum Schließen des Tabs. „Abmelden“ löscht beides.</li>
-<li><strong>Aufgaben und Abgaben:</strong> Battle-Liste, Aufgaben und deine Antworten holt bzw. schickt der Worker in deinem Namen bei mathebattle.de, so wie es die Mathebattle-Website selbst tut. Antworten werden nur abgeschickt, wenn du auf „Abgeben“ drückst.</li>
-<li><strong>Schaubilder und Bilder:</strong> Zeichnungen und Bilder zu Aufgaben lädt dein Browser direkt von mathebattle.de. Dabei erhält der Betreiber von Mathebattle deine IP-Adresse, wie beim normalen Besuch von Mathebattle.</li>
+<li><strong>Login:</strong> Wenn du einen MatheBattle-Zugang hinzufügst, gehen Benutzername und Passwort von deinem Browser an unseren Worker und von dort an mathebattle.de, gespeichert werden sie wie in Abschnitt 5 beschrieben. Danach liest der Worker den gespeicherten Zugang nur in dem Moment, in dem du ihn auswählst, und schickt ihn an mathebattle.de. In Protokolle schreibt er ihn nie.</li>
+<li><strong>Sitzung:</strong> Die Sitzung, die MatheBattle nach dem Login vergibt, schickt der Worker verschlüsselt an deinen Browser zurück. Sie liegt nur dort (im Sitzungsspeicher des Tabs) und wird bei jeder Anfrage mitgeschickt.</li>
+<li><strong>Aufgaben und Abgaben:</strong> Battle-Liste, Aufgaben und deine Antworten holt bzw. schickt der Worker in deinem Namen bei mathebattle.de, so wie es die MatheBattle-Website selbst tut. Antworten werden nur abgeschickt, wenn du auf „Abgeben“ drückst oder mit „Battle lösen“ das automatische Lösen ausgewählter Aufgabentypen startest. Dann trägt MathePeace das Ergebnis der KI ein und schickt es in deinem Namen ab, Aufgabe für Aufgabe, bis die Typen fertig sind oder du abbrichst. Diese Abgaben zählen bei MatheBattle wie deine eigenen, auch falsche.</li>
+<li><strong>Schaubilder und Bilder:</strong> Zeichnungen und Bilder zu Aufgaben lädt dein Browser direkt von mathebattle.de. Dabei erhält der Betreiber von MatheBattle deine IP-Adresse, wie beim normalen Besuch von MatheBattle.</li>
 </ul>
-<p>Für die Verarbeitung bei Mathebattle selbst gilt die Datenschutzerklärung von Mathebattle.</p>
+<p>Für die Verarbeitung bei MatheBattle selbst gilt die Datenschutzerklärung von MatheBattle.</p>
 
-<h2>5. KI-Erklärung (DeepSeek)</h2>
-<p>Wenn du auf „Lösungsweg erklären“ drückst, schickt der Worker den Text der Aufgabe und, falls vorhanden, ein Bild des Schaubilds an die API von DeepSeek (Hangzhou DeepSeek Artificial Intelligence Co., Ltd., China). Name, Benutzername, Klasse, Schule, IP-Adresse oder Sitzung werden dabei nicht übermittelt; die Anfrage kommt vom Worker, nicht von deinem Gerät. Die Aufgabe selbst enthält keine Angaben über dich. Für China gibt es keinen Angemessenheitsbeschluss der EU; deshalb senden wir dorthin ausschließlich Aufgabeninhalte ohne Personenbezug.</p>
+<h2>5. MathePeace-Konto</h2>
+<p>Um MathePeace zu nutzen, legst du ein Konto an. Darin liegen deine MatheBattle-Zugänge, so dass du sie auf jedem Gerät hast und zwischen mehreren wechseln kannst. Rechtsgrundlage ist die Bereitstellung des Kontos, das du anlegst (Art. 6 Abs. 1 lit. b DSGVO). Wenn du jünger als 16 bist, sprich bitte vorher mit deinen Eltern.</p>
+<ul>
+<li><strong>Was wir speichern:</strong> deine E-Mail-Adresse, welche Anmeldewege du genutzt hast (bei Google bzw. Discord die dortige Nutzer-ID) und den Zeitpunkt der Anlage. Dazu jeder MatheBattle-Zugang, den du hinzufügst (Benutzername und Passwort).</li>
+<li><strong>Wie:</strong> Die Daten liegen in einer Datenbank bei Cloudflare (Cloudflare D1). MatheBattle-Benutzername und -Passwort sind mit AES-256-GCM verschlüsselt. Der Schlüssel liegt getrennt von der Datenbank als Geheimnis im Worker. Wer nur die Datenbank sieht, kann die Zugänge nicht lesen. Wir speichern nur Zugänge, mit denen der Login bei MatheBattle beim Hinzufügen geklappt hat.</li>
+<li><strong>Anmeldung mit Google oder Discord:</strong> Du wirst zu Google (Google Ireland Limited, Gordon House, Barrow Street, Dublin 4, Irland) bzw. Discord (für Nutzer im EWR Discord Netherlands BV, Schiphol Boulevard 195, Niederlande; Muttergesellschaft Discord Inc., USA, unter dem EU-US Data Privacy Framework zertifiziert) weitergeleitet. Dort gelten deren Datenschutzerklärungen. Von dort bekommen wir nur deine Nutzer-ID, deine E-Mail-Adresse und ob sie bestätigt ist, keine Kontakte, Server oder Nachrichten. Konten mit derselben bestätigten E-Mail-Adresse führen wir zu einem zusammen. Mit einer unbestätigten Adresse ist keine Anmeldung möglich.</li>
+<li><strong>Anmeldung per E-Mail-Link:</strong> Wir schicken dir einen Link, der 15 Minuten gilt. Öffnest du ihn im selben Browser, in dem du ihn angefordert hast, bist du angemeldet; woanders zeigt er einen sechsstelligen Code, den du im ursprünglichen Browser eingibst. Für den Versand nutzen wir Resend (Resend, Inc., San Francisco, USA) als Auftragsverarbeiter. Resend bekommt dafür deine E-Mail-Adresse und den Inhalt der Mail. Resend ist unter dem EU-US Data Privacy Framework zertifiziert.</li>
+<li><strong>Angemeldet bleiben:</strong> Nach der Anmeldung setzt MathePeace ein Cookie (siehe Abschnitt 8), das 30 Tage gilt.</li>
+<li><strong>Löschen:</strong> Auf deiner Kontoseite entfernst du einzelne MatheBattle-Zugänge mit „Entfernen“ und das ganze Konto mit „Konto löschen“. Dann löschen wir sofort alle Daten dazu aus der Datenbank. Cloudflare hält für die Wiederherstellung nach Fehlern eine Sicherung der Datenbank vor, die nach spätestens 30 Tagen überschrieben wird; bis dahin sind die gelöschten Daten dort noch enthalten, die MatheBattle-Zugänge darin weiterhin verschlüsselt.</li>
+</ul>
 
-<h2>6. Schriften</h2>
+<h2>6. KI-Lösungsweg (DeepSeek)</h2>
+<p>Wenn du auf „Lösungsweg erklären“ drückst oder mit „Battle lösen“ Aufgaben automatisch lösen lässt (dann für jede Aufgabe einzeln), schickt der Worker den Text der Aufgabe und, falls vorhanden, ein Bild des Schaubilds an die API von DeepSeek (Hangzhou DeepSeek Artificial Intelligence Co., Ltd., China). Name, Benutzername, Klasse, Schule, IP-Adresse oder Sitzung werden dabei nicht übermittelt; die Anfrage kommt vom Worker, nicht von deinem Gerät. Die Aufgabe selbst enthält keine Angaben über dich. Für China gibt es keinen Angemessenheitsbeschluss der EU; deshalb senden wir dorthin ausschließlich Aufgabeninhalte ohne Personenbezug.</p>
+
+<h2 id="turnstile">6a. Bot-Schutz (Cloudflare Turnstile)</h2>
+<p>Damit niemand über MathePeace massenhaft Mails verschickt, prüfen wir beim Anfordern eines E-Mail-Links und beim Kontaktformular mit Cloudflare Turnstile, ob ein Mensch das Formular abschickt. Dazu lädt dein Browser ein Skript von challenges.cloudflare.com; Cloudflare (Anbieter siehe Abschnitt 3) wertet dabei technische Merkmale wie IP-Adresse, Browser- und Geräteeigenschaften aus und gibt ein Prüfzeichen zurück, das unser Worker bei Cloudflare bestätigen lässt. Turnstile setzt keine Werbe- oder Tracking-Cookies, und Cloudflare nutzt die Daten laut eigener Aussage nicht für Werbung. Meist siehst du davon nichts, manchmal ein Feld zum Anklicken. Rechtsgrundlage ist unser berechtigtes Interesse, Missbrauch des Mailversands zu verhindern (Art. 6 Abs. 1 lit. f DSGVO); der Zugriff auf deinen Browser ist für diesen von dir angeforderten Dienst unbedingt erforderlich (§ 25 Abs. 2 Nr. 2 TDDDG).</p>
+
+<h2>7. Schriften</h2>
 <p>Die Schriften liegen auf unserem eigenen Server. Es werden keine Schriften von Google oder anderen Anbietern nachgeladen.</p>
 
-<h2>7. Cookies</h2>
-<p>MathePeace setzt keine eigenen Cookies. Den Speicher deines Browsers nutzt die App nur wie oben beschrieben.</p>
+<h2>8. Cookies</h2>
+<p>MathePeace setzt drei technisch nötige Cookies (§ 25 Abs. 2 TDDDG): „mp“ hält dich 30 Tage angemeldet und enthält verschlüsselt nur deine Konto-ID. „mp_state“ gilt 10 Minuten während der Anmeldung mit Google oder Discord und schützt sie vor Fälschung. „mp_mail“ gilt 15 Minuten, nachdem du einen E-Mail-Link angefordert hast, enthält verschlüsselt deine E-Mail-Adresse und erkennt, ob du den Link im selben Browser öffnest. Im Sitzungsspeicher des Tabs liegen nur die verschlüsselte MatheBattle-Sitzung, welcher Zugang gerade gewählt ist und, während du auf einen E-Mail-Link wartest, an welche Adresse er ging; das ist weg, wenn du den Tab schließt.</p>
 
-<h2>8. Deine Rechte</h2>
-<p>Du hast das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung, Datenübertragbarkeit und Widerspruch (Art. 15 bis 21 DSGVO). Da wir keine Daten über dich speichern, gibt es bei uns meist nichts zu beauskunften oder zu löschen; Daten im Browser löschst du mit „Abmelden“. Du kannst dich außerdem bei einer Datenschutz-Aufsichtsbehörde beschweren, zum Beispiel der in deinem Bundesland.</p>
+<h2>9. Deine Rechte</h2>
+<p>Du hast das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung, Datenübertragbarkeit und Widerspruch (Art. 15 bis 21 DSGVO). Auf deiner Kontoseite (Klick auf deinen Namen oben rechts) siehst du alles, was wir über dich gespeichert haben: E-Mail-Adresse, Anmeldewege und MatheBattle-Benutzernamen. Dort löschst du es auch mit „Konto löschen“. Du kannst dich außerdem bei einer Datenschutz-Aufsichtsbehörde beschweren, zum Beispiel der in deinem Bundesland.</p>
 
-<h2>9. Kontakt</h2>
+<h2 id="kontakt">10. Kontakt und Kontaktformular</h2>
 <p>Fragen zum Datenschutz an die Kontaktadresse im <a href="/impressum">Impressum</a>.</p>
+<p>Wenn du das Kontaktformular im Impressum nutzt, schickt der Worker deine E-Mail-Adresse und deine Nachricht über Resend (siehe Abschnitt 5) als E-Mail an uns, damit wir dir antworten können. Rechtsgrundlage ist unser berechtigtes Interesse, Anfragen zu beantworten (Art. 6 Abs. 1 lit. f DSGVO). MathePeace speichert die Nachricht nicht in der Datenbank. Die E-Mail löschen wir, wenn deine Anfrage erledigt ist.</p>
+
+<h2>11. Widerspruchsrecht</h2>
+<p><strong>Wo wir Daten auf Grundlage unseres berechtigten Interesses verarbeiten (Art. 6 Abs. 1 lit. f DSGVO), kannst du jederzeit aus Gründen, die sich aus deiner besonderen Situation ergeben, widersprechen (Art. 21 DSGVO).</strong> Schreib uns dazu an die Adresse im Impressum.</p>
 </main>
 <footer class="foot">
-  <span>© 2026 MathePeace · Inoffizielles Schülerprojekt, nicht verbunden mit Mathebattle oder dessen Betreiber.</span>
+  <span>© 2026 MathePeace · Inoffizielles Schülerprojekt, nicht verbunden mit MatheBattle oder dessen Betreiber.</span>
   <nav aria-label="Rechtliches"><a href="/impressum">Impressum</a><a href="/datenschutz">Datenschutz</a><a href="https://github.com/eierman324/MathePeace">GitHub</a></nav>
 </footer>
 </body>

@@ -2,7 +2,7 @@
 
 Frieden statt Battle: MathePeace liest Mathe-Aufgaben per Screenshot ein und zeigt die Lösung mit Lösungsweg.
 
-> Inoffizielles Projekt. Nicht verbunden mit Mathebattle oder dessen Betreiber.
+> Inoffizielles Projekt. Nicht verbunden mit MatheBattle oder dessen Betreiber.
 
 ## Status
 
