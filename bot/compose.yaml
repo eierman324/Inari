@@ -1,0 +1,9 @@
+# Komodo stack for the ticket relay. Secrets come from the stack's environment in Komodo, never from this file.
+services:
+  ticket-relay:
+    build: .
+    restart: unless-stopped
+    environment:
+      DISCORD_BOT_TOKEN: ${DISCORD_BOT_TOKEN}
+      RELAY_SECRET: ${RELAY_SECRET}
+      TICKET_CATEGORY: ${TICKET_CATEGORY}

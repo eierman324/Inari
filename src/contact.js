@@ -1,6 +1,8 @@
 // Contact form on /impressum: the second quick way to reach the operator next to e-mail (§ 5 DDG).
-// The message goes to CONTACT_TO by Resend, with the sender's address as reply-to. Nothing is stored.
+// The message opens a support ticket in Discord (tickets.js). Without Discord, or when Discord fails, it goes to
+// CONTACT_TO by Resend with the sender's address as reply-to, so no message is lost.
 import { human } from './turnstile.js';
+import { openTicket } from './tickets.js';
 
 const EMAIL =/^[^\s@]{1,64}@[^\s@]+\.[^\s@]{2,}$/;
 const json = (data, status = 200) => Response.json(data, { status, headers: { 'cache-control': 'no-store' } });
@@ -19,6 +21,10 @@ export async function contact(req, env, url) {
     return json({ error: 'Zu viele Nachrichten. Warte eine Minute.' }, 429);
   const bot = await human(env, req, url, body.turnstile, 'kontakt');
   if (bot) return json({ error: bot[0] }, bot[1]);
+  if (env.DISCORD_BOT_TOKEN) {
+    try { await openTicket(env, { email, subject: 'Kontaktformular', text }); return json({ ok: true }); }
+    catch (e) { console.log('kontakt ticket', e.message); }
+  }
   if (!env.RESEND_KEY || !env.MAIL_FROM) return json({ error: 'Das Formular ist gerade nicht eingerichtet. Schreib bitte eine E-Mail.' }, 503);
   const r = await fetch('https://api.resend.com/emails', {
     method: 'POST', headers: { authorization: `Bearer ${env.RESEND_KEY}`, 'content-type': 'application/json' },

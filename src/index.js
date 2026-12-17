@@ -3,6 +3,7 @@ import { seal, open } from './crypto.js';
 import { accounts, userId } from './accounts.js';
 import { stats, count } from './stats.js';
 import { contact } from './contact.js';
+import { tickets, inbound } from './tickets.js';
 
 // The Mathebattle session cookies travel to the browser AES-GCM sealed, so the worker keeps no Mathebattle state.
 // The task goes to the browser without its hidden fields; those come back sealed in a ticket,
@@ -54,10 +55,11 @@ async function explain(env, q, f, image) {
 const json = (data, status = 200) => Response.json(data, { status, headers: { 'cache-control': 'no-store' } });
 
 export default {
-  async fetch(req, env) {
+  email: inbound,
+  async fetch(req, env, ctx) {
     const url = new URL(req.url);
     try {
-      const done = await accounts(req, env, url) ?? await contact(req, env, url) ?? await stats(req, env, url);
+      const done = await accounts(req, env, url) ?? await contact(req, env, url) ?? await tickets(req, env, url, ctx) ?? await stats(req, env, url);
       if (done) return done;
       if (url.pathname === '/api/battles' && req.method === 'GET') {
         const cookies = await open(env, req.headers.get('x-session'));

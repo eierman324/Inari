@@ -117,7 +117,7 @@ assert.equal(parseResult(`<h2>Richtig !</h2> <div id='response'><h4>Lösung:</h4
   const { DatabaseSync } = await import('node:sqlite');
   const { readFileSync } = await import('node:fs');
   const db = new DatabaseSync(':memory:');
-  for (const m of ['0001_accounts', '0002_stats', '0003_presence_user']) db.exec(readFileSync(new URL(`../migrations/${m}.sql`, import.meta.url), 'utf8'));
+  for (const m of ['0001_accounts', '0002_stats', '0003_presence_user', '0004_tickets']) db.exec(readFileSync(new URL(`../migrations/${m}.sql`, import.meta.url), 'utf8'));
   const stmt = (sql, args = []) => ({
     bind: (...a) => stmt(sql, a),
     first: async col => { const r = db.prepare(sql).get(...args); return col ? r?.[col] ?? null : r ?? null; },
@@ -128,7 +128,7 @@ assert.equal(parseResult(`<h2>Richtig !</h2> <div id='response'><h4>Lösung:</h4
   env.CRED_KEY = Buffer.alloc(32, 9).toString('base64');
   Object.assign(env, { GOOGLE_ID: 'gid', GOOGLE_SECRET: 'gs', DISCORD_ID: 'did', DISCORD_SECRET: 'ds', MAIL_FROM: 'MathePeace <login@x>' });
 
-  let discordUser = { id: 'd1', email: 'a@x.de', verified: false }, mail = null, turnstileAction = 'login';
+  let discordUser = { id: 'd1', email: 'a@x.de', verified: false }, mail = null, dc = [], chans = 0, turnstileAction = 'login';
   const mb = globalThis.fetch;
   globalThis.fetch = async (url, init = {}) => {
     if (url === 'https://oauth2.googleapis.com/token') return Response.json({ access_token: new URLSearchParams(init.body).get('code') === 'good' ? 'g' : undefined });
@@ -136,6 +136,11 @@ assert.equal(parseResult(`<h2>Richtig !</h2> <div id='response'><h4>Lösung:</h4
     if (url === 'https://discord.com/api/oauth2/token') return Response.json({ access_token: 'd' });
     if (url === 'https://discord.com/api/users/@me') return Response.json(discordUser);
     if (url === 'https://api.resend.com/emails') { mail = JSON.parse(init.body); return Response.json({ id: 'm1' }); }
+    if (url.startsWith('https://discord.com/api/v10/')) {
+      const body = init.body instanceof FormData ? { ...JSON.parse(init.body.get('payload_json')), files: init.body.getAll('files[0]').length } : init.body && JSON.parse(init.body);
+      dc.push({ path: url.slice(27), method: init.method, body });
+      return Response.json(url.endsWith('/channels') ? { id: 'ch' + ++chans } : {});
+    }
     if (url === 'https://challenges.cloudflare.com/turnstile/v0/siteverify') {
       const b = JSON.parse(init.body);
       return Response.json(b.secret === 'ts' && b.response === 'mensch' ? { success: true, hostname: 'x', action: b.response === 'mensch' ? turnstileAction : '' } : { success: false });
@@ -224,6 +229,88 @@ assert.equal(parseResult(`<h2>Richtig !</h2> <div id='response'><h4>Lösung:</h4
   assert.equal(mail.reply_to, 'c@x.de');
   assert.match(mail.text, /Hallo du/);
   turnstileAction = 'login';
+
+  // ---- support tickets: Discord channels, mail in and out ----
+  {
+    Object.assign(env, { DISCORD_BOT_TOKEN: 'bt', TICKET_GUILD: 'g', TICKET_CATEGORY: 'cat', TICKET_ROLE: 'team', DISCORD_APP_ID: 'app', SUPPORT_MAIL: 'support@x', RELAY_SECRET: 'rs' });
+    turnstileAction = 'kontakt';
+    mail = null;
+    // contact form: a ticket channel only the team sees, no operator mail
+    assert.equal((await kontakt({ email: 'C@x.de', nachricht: 'Hilfe bitte', turnstile: 'mensch' })).status, 200);
+    turnstileAction = 'login';
+    assert.equal(mail, null);
+    const made = dc.find(c => c.path === '/guilds/g/channels');
+    assert.equal(made.body.name, 'ticket-0001');
+    assert.deepEqual(made.body.permission_overwrites.map(o => o.id), ['g', 'app', 'team']);
+    const ch = db.prepare('SELECT channel FROM tickets WHERE id = 1').get().channel;
+    assert.match(dc.at(-1).body.content, /c@x\.de[\s\S]*Hilfe bitte/);
+
+    // team writes in the channel: out by mail, notes with // and repeats stay in
+    const relay = (b, key = 'rs') => call('/discord/relay', { method: 'POST', headers: { authorization: `Bearer ${key}` }, body: JSON.stringify({ channel: ch, author: 'Felix', ...b }) });
+    assert.equal((await relay({ id: '10', content: 'x' }, 'wrong')).status, 401);
+    assert.equal((await (await relay({ id: '10', content: 'Hast du es neu geladen?' })).json()).sent, true);
+    assert.deepEqual(mail.to, ['c@x.de']);
+    assert.equal(mail.reply_to, 'support@x');
+    assert.match(mail.subject, /^\[Ticket #1\] Kontaktformular$/);
+    assert.match(mail.text, /neu geladen\?[\s\S]*Felix/);
+    mail = null;
+    assert.equal((await (await relay({ id: '10', content: 'nochmal' })).json()).sent, false, 'same message twice');
+    assert.equal((await (await relay({ id: '11', content: '// intern' })).json()).sent, false);
+    assert.equal(mail, null);
+    assert.deepEqual(await (await call('/discord/relay', { headers: { authorization: 'Bearer rs' } })).json(), [{ channel: ch, after: '11' }]);
+
+    // mail in: a reply lands in its channel without the quote, anything else opens a new ticket
+    const mime = (from, subject, text, extra = '') => ({
+      from, headers: new Headers(extra ? { 'auto-submitted': extra } : {}), setReject(r) { this.rejected = r; },
+      raw: new Response(`From: ${from}\r\nTo: support@x\r\nSubject: ${subject}\r\nMessage-ID: <m${dc.length}@x>\r\nContent-Type: text/plain; charset=utf-8\r\n\r\n${text}`).body,
+    });
+    dc.length = 0;
+    await worker.email(mime('c@x.de', 'Re: [Ticket #1] Kontaktformular', 'Ja, klappt jetzt.\r\n\r\nAm Mi., 17. Dez. 2026 um 22:10 schrieb MathePeace:\r\n> Hast du es neu geladen?'), env);
+    assert.deepEqual(dc.map(c => c.path), [`/channels/${ch}/messages`]);
+    assert.match(dc[0].body.content, /Ja, klappt jetzt\.$/);
+    assert.ok(!dc[0].body.content.includes('neu geladen'));
+    await worker.email(mime('fremd@x.de', 'Re: [Ticket #1] Kontaktformular', 'Ich bin nicht c'), env);
+    await worker.email(mime('d@x.de', 'AW: Frage zum Login', 'Wie geht das?'), env);
+    assert.deepEqual(db.prepare('SELECT email, subject FROM tickets WHERE id > 1').all().map(r => ({ ...r })), [{ email: 'fremd@x.de', subject: '[Ticket #1] Kontaktformular' }, { email: 'd@x.de', subject: 'Frage zum Login' }]);
+    // attachments (screenshots) travel along as files
+    const multi = mime('e@x.de', 'Bild', '');
+    multi.raw = new Response('From: e@x.de\r\nSubject: Bild\r\nContent-Type: multipart/mixed; boundary=B\r\n\r\n--B\r\nContent-Type: text/plain\r\n\r\nSiehe Bild\r\n--B\r\nContent-Type: image/png\r\nContent-Disposition: attachment; filename=a.png\r\nContent-Transfer-Encoding: base64\r\n\r\niVBORw0KGgo=\r\n--B--\r\n').body;
+    await worker.email(multi, env);
+    assert.equal(multi.rejected, undefined);
+    assert.equal(dc.at(-1).body.files, 1);
+    const n = dc.length;
+    await worker.email(mime('d@x.de', 'Abwesend', 'Bin im Urlaub', 'auto-replied'), env);
+    assert.equal(dc.length, n, 'auto-replies are dropped');
+
+    // Discord buttons: only signed requests; open once per user; close locks the opener out
+    const kp = await crypto.subtle.generateKey({ name: 'Ed25519' }, true, ['sign', 'verify']);
+    env.DISCORD_PUBLIC_KEY = Buffer.from(await crypto.subtle.exportKey('raw', kp.publicKey)).toString('hex');
+    const waits = [];
+    const interact = async (b, sign = true) => {
+      const body = JSON.stringify(b), ts = '1700000000';
+      const sig = Buffer.from(await crypto.subtle.sign('Ed25519', kp.privateKey, new TextEncoder().encode(ts + body))).toString('hex');
+      const r = await worker.fetch(new Request('https://x/discord/interactions', { method: 'POST', body, headers: { 'x-signature-ed25519': sign ? sig : '00'.repeat(64), 'x-signature-timestamp': ts } }), env, { waitUntil: p => waits.push(p) });
+      await Promise.all(waits.splice(0));
+      return r;
+    };
+    assert.equal((await interact({ type: 1 }, false)).status, 401);
+    assert.deepEqual(await (await interact({ type: 1 })).json(), { type: 1 });
+    const press = (id, channel_id) => interact({ type: 3, application_id: 'app', token: 'tok', channel_id, member: { user: { id: 'u7' } }, data: { custom_id: id } });
+    dc.length = 0;
+    assert.equal((await (await press('ticket:open')).json()).type, 5);
+    const own = dc.find(c => c.path === '/guilds/g/channels');
+    assert.deepEqual(own.body.permission_overwrites.at(-1), { id: 'u7', type: 1, allow: '101376' });
+    assert.match(dc.at(-1).body.content, /Dein Ticket ist offen: <#ch\d+>/);
+    const userCh = dc.at(-1).body.content.match(/<#(ch\d+)>/)[1];
+    await press('ticket:open');
+    assert.match(dc.at(-1).body.content, /schon ein offenes Ticket/);
+    await press('ticket:close', userCh);
+    assert.ok(dc.some(c => c.method === 'PATCH' && c.path === `/channels/${userCh}` && c.body.permission_overwrites.length === 3));
+    assert.match(dc.at(-1).body.content, /geschlossen/);
+    await press('ticket:open');
+    assert.match(dc.at(-1).body.content, /Dein Ticket ist offen/, 'a new one after closing');
+    delete env.DISCORD_BOT_TOKEN;
+  }
 
   // Mathebattle logins: only working ones are stored, never readable in the database
   const add = (c, b) => call('/api/accounts', { method: 'POST', headers: { cookie: c }, body: JSON.stringify(b) });
