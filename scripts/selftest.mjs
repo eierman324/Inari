@@ -128,7 +128,7 @@ assert.equal(parseResult(`<h2>Richtig !</h2> <div id='response'><h4>Lösung:</h4
   env.CRED_KEY = Buffer.alloc(32, 9).toString('base64');
   Object.assign(env, { GOOGLE_ID: 'gid', GOOGLE_SECRET: 'gs', DISCORD_ID: 'did', DISCORD_SECRET: 'ds', MAIL_FROM: 'MathePeace <login@x>' });
 
-  let discordUser = { id: 'd1', email: 'a@x.de', verified: false }, mail = null, dc = [], chans = 0, turnstileAction = 'login';
+  let discordUser = { id: 'd1', email: 'a@x.de', verified: false }, mail = null, dc = [], chans = 0, raws = {}, turnstileAction = 'login';
   const mb = globalThis.fetch;
   globalThis.fetch = async (url, init = {}) => {
     if (url === 'https://oauth2.googleapis.com/token') return Response.json({ access_token: new URLSearchParams(init.body).get('code') === 'good' ? 'g' : undefined });
@@ -136,6 +136,9 @@ assert.equal(parseResult(`<h2>Richtig !</h2> <div id='response'><h4>Lösung:</h4
     if (url === 'https://discord.com/api/oauth2/token') return Response.json({ access_token: 'd' });
     if (url === 'https://discord.com/api/users/@me') return Response.json(discordUser);
     if (url === 'https://api.resend.com/emails') { mail = JSON.parse(init.body); return Response.json({ id: 'm1' }); }
+    if (url.startsWith('https://api.resend.com/emails/receiving/')) return Response.json({ raw: { download_url: 'https://raw/' + url.split('/').pop() } });
+    if (url.startsWith('https://raw/')) return new Response(raws[url.slice(12)]);
+    if (url.includes('/guilds/down/')) return new Response('down', { status: 503 });
     if (url.startsWith('https://discord.com/api/v10/')) {
       const body = init.body instanceof FormData ? { ...JSON.parse(init.body.get('payload_json')), files: init.body.getAll('files[0]').length } : init.body && JSON.parse(init.body);
       dc.push({ path: url.slice(27), method: init.method, body });
@@ -260,28 +263,37 @@ assert.equal(parseResult(`<h2>Richtig !</h2> <div id='response'><h4>Lösung:</h4
     assert.equal(mail, null);
     assert.deepEqual(await (await call('/discord/relay', { headers: { authorization: 'Bearer rs' } })).json(), [{ channel: ch, after: '11' }]);
 
-    // mail in: a reply lands in its channel without the quote, anything else opens a new ticket
-    const mime = (from, subject, text, extra = '') => ({
-      from, headers: new Headers(extra ? { 'auto-submitted': extra } : {}), setReject(r) { this.rejected = r; },
-      raw: new Response(`From: ${from}\r\nTo: support@x\r\nSubject: ${subject}\r\nMessage-ID: <m${dc.length}@x>\r\nContent-Type: text/plain; charset=utf-8\r\n\r\n${text}`).body,
-    });
+    // mail in, by Resend webhook: a reply lands in its channel without the quote, anything else opens a new ticket
+    env.RESEND_WEBHOOK_SECRET = 'whsec_' + Buffer.from('hook-secret').toString('base64');
+    const hookKey = await crypto.subtle.importKey('raw', Buffer.from('hook-secret'), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+    const hook = async (raw, { to = 'support@x', sign = true, type = 'email.received' } = {}) => {
+      const id = 'e' + Object.keys(raws).length; raws[id] = raw;
+      const body = JSON.stringify({ type, data: { email_id: id, to: [to] } }), ts = String(Math.floor(Date.now() / 1000));
+      const sig = Buffer.from(await crypto.subtle.sign('HMAC', hookKey, new TextEncoder().encode(`msg1.${ts}.${body}`))).toString('base64');
+      return call('/resend/webhook', { method: 'POST', body, headers: { 'svix-id': 'msg1', 'svix-timestamp': ts, 'svix-signature': `v1,${sign ? sig : 'AAAA'}` } });
+    };
+    const mime = (from, subject, text, extra = '') => `From: ${from}\r\nTo: support@x\r\nSubject: ${subject}\r\nMessage-ID: <m${dc.length}@x>\r\n${extra ? `Auto-Submitted: ${extra}\r\n` : ''}Content-Type: text/plain; charset=utf-8\r\n\r\n${text}`;
     dc.length = 0;
-    await worker.email(mime('c@x.de', 'Re: [Ticket #1] Kontaktformular', 'Ja, klappt jetzt.\r\n\r\nAm Mi., 17. Dez. 2026 um 22:10 schrieb MathePeace:\r\n> Hast du es neu geladen?'), env);
+    assert.equal((await hook(mime('c@x.de', 'x', 'y'), { sign: false })).status, 401);
+    assert.equal((await hook(mime('c@x.de', 'x', 'y'), { to: 'andere@x' })).status, 200);
+    assert.equal(dc.length, 0, 'other addresses of the domain are not tickets');
+    assert.equal((await hook(mime('c@x.de', 'Re: [Ticket #1] Kontaktformular', 'Ja, klappt jetzt.\r\n\r\nAm Mi., 17. Dez. 2026 um 22:10 schrieb MathePeace:\r\n> Hast du es neu geladen?'))).status, 200);
     assert.deepEqual(dc.map(c => c.path), [`/channels/${ch}/messages`]);
     assert.match(dc[0].body.content, /Ja, klappt jetzt\.$/);
     assert.ok(!dc[0].body.content.includes('neu geladen'));
-    await worker.email(mime('fremd@x.de', 'Re: [Ticket #1] Kontaktformular', 'Ich bin nicht c'), env);
-    await worker.email(mime('d@x.de', 'AW: Frage zum Login', 'Wie geht das?'), env);
+    await hook(mime('fremd@x.de', 'Re: [Ticket #1] Kontaktformular', 'Ich bin nicht c'));
+    await hook(mime('d@x.de', 'AW: Frage zum Login', 'Wie geht das?'));
     assert.deepEqual(db.prepare('SELECT email, subject FROM tickets WHERE id > 1').all().map(r => ({ ...r })), [{ email: 'fremd@x.de', subject: '[Ticket #1] Kontaktformular' }, { email: 'd@x.de', subject: 'Frage zum Login' }]);
     // attachments (screenshots) travel along as files
-    const multi = mime('e@x.de', 'Bild', '');
-    multi.raw = new Response('From: e@x.de\r\nSubject: Bild\r\nContent-Type: multipart/mixed; boundary=B\r\n\r\n--B\r\nContent-Type: text/plain\r\n\r\nSiehe Bild\r\n--B\r\nContent-Type: image/png\r\nContent-Disposition: attachment; filename=a.png\r\nContent-Transfer-Encoding: base64\r\n\r\niVBORw0KGgo=\r\n--B--\r\n').body;
-    await worker.email(multi, env);
-    assert.equal(multi.rejected, undefined);
+    assert.equal((await hook('From: e@x.de\r\nSubject: Bild\r\nContent-Type: multipart/mixed; boundary=B\r\n\r\n--B\r\nContent-Type: text/plain\r\n\r\nSiehe Bild\r\n--B\r\nContent-Type: image/png\r\nContent-Disposition: attachment; filename=a.png\r\nContent-Transfer-Encoding: base64\r\n\r\niVBORw0KGgo=\r\n--B--\r\n')).status, 200);
     assert.equal(dc.at(-1).body.files, 1);
     const n = dc.length;
-    await worker.email(mime('d@x.de', 'Abwesend', 'Bin im Urlaub', 'auto-replied'), env);
+    await hook(mime('d@x.de', 'Abwesend', 'Bin im Urlaub', 'auto-replied'));
     assert.equal(dc.length, n, 'auto-replies are dropped');
+    // Discord down: 500, so Resend delivers the mail again later
+    env.TICKET_GUILD = 'down';
+    assert.equal((await hook(mime('f@x.de', 'Neu', 'Hallo'))).status, 500);
+    env.TICKET_GUILD = 'g';
 
     // Discord buttons: only signed requests; open once per user; close locks the opener out
     const kp = await crypto.subtle.generateKey({ name: 'Ed25519' }, true, ['sign', 'verify']);

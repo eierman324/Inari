@@ -1,7 +1,7 @@
 // Support tickets: each ticket is a private Discord channel in TICKET_CATEGORY. They open from the button in Discord,
-// by e-mail to SUPPORT_MAIL (email handler below) or by the contact form. For mail tickets, what the team writes in the
+// by e-mail to SUPPORT_MAIL (Resend webhook below) or by the contact form. For mail tickets, what the team writes in the
 // channel goes out by mail: the gateway relay in bot/ reports each message to /discord/relay, because a worker cannot
-// keep Discord's gateway open. The user's replies come back into the channel by the email handler.
+// keep Discord's gateway open. The user's replies come back into the channel by that webhook.
 import PostalMime from 'postal-mime';
 
 const API = 'https://discord.com/api/v10';
@@ -129,6 +129,8 @@ export async function tickets(req, env, url, ctx) {
     return json({ TICKET_GUILD: g, TICKET_CATEGORY: cat.id, panel: panel.id });
   }
 
+  if (p === '/resend/webhook' && m === 'POST') return resendWebhook(req, env);
+
   if (p === '/discord/relay') {
     if (!relayAuth) return json({ error: 'unauthorized' }, 401);
     // open mail tickets and their last mailed message, so the relay can catch up on what it missed
@@ -166,27 +168,57 @@ function reply(text = '') {
   return (cut || text.trim()).slice(0, 6000) || '(leere Mail)';
 }
 
-export async function inbound(message, env) {
+// One received mail, raw MIME. Throws when it could not land in Discord, so Resend delivers it again later.
+async function inbound(env, raw) {
+  const mail = await PostalMime.parse(raw);
   // out-of-office answers would bounce back and forth with our replies
-  if (/^auto-/i.test(message.headers.get('auto-submitted') ?? '')) return;
+  if (/^auto-/i.test(mail.headers.find(h => h.key === 'auto-submitted')?.value ?? '')) return;
+  const from = (mail.from?.address ?? '').trim().toLowerCase();
+  if (!from) return;
+  const text = reply(mail.text);
+  const files = mail.attachments.filter(a => !a.related && a.content.byteLength <= 8_000_000).slice(0, 10);
+  const n = mail.subject?.match(/\[Ticket #(\d+)\]/)?.[1];
+  const t = n && await env.DB.prepare('SELECT id, channel FROM tickets WHERE id = ? AND email = ? AND closed_at IS NULL').bind(Number(n), from).first();
+  if (t) {
+    await say(env, t.channel, `📧 **Antwort per Mail:**\n\n${text}`, {}, files);
+    await env.DB.prepare('UPDATE tickets SET mail_id = ? WHERE id = ?').bind(mail.messageId ?? null, t.id).run();
+  } else {
+    const subject = (mail.subject ?? '').replace(/^\s*((re|aw|fwd?|wg)\s*:\s*)+/i, '').trim().slice(0, 150) || null;
+    await openTicket(env, { email: from, subject, text, mailId: mail.messageId ?? null, files });
+  }
+}
+
+// Resend signs its webhooks the Svix way: HMAC-SHA256 over "id.timestamp.body" with the whsec_ secret.
+async function signedByResend(env, req, body) {
+  const id = req.headers.get('svix-id'), ts = req.headers.get('svix-timestamp'), sigs = req.headers.get('svix-signature') ?? '';
+  if (!env.RESEND_WEBHOOK_SECRET || !id || !ts || Math.abs(Date.now() / 1000 - Number(ts)) > 300) return false;
+  const key = await crypto.subtle.importKey('raw', Uint8Array.from(atob(env.RESEND_WEBHOOK_SECRET.replace(/^whsec_/, '')), c => c.charCodeAt(0)), { name: 'HMAC', hash: 'SHA-256' }, false, ['verify']);
+  const data = new TextEncoder().encode(`${id}.${ts}.${body}`);
+  for (const s of sigs.split(' ')) {
+    const [v, b64] = s.split(',');
+    if (v !== 'v1' || !b64) continue;
+    try { if (await crypto.subtle.verify('HMAC', key, Uint8Array.from(atob(b64), c => c.charCodeAt(0)), data)) return true; } catch {}
+  }
+  return false;
+}
+
+// Mail to SUPPORT_MAIL arrives at Resend (the domain's MX); Resend tells us by webhook, the mail itself we fetch.
+export async function resendWebhook(req, env) {
+  const body = await req.text();
+  if (!(await signedByResend(env, req, body))) return new Response('bad signature', { status: 401 });
+  const ev = JSON.parse(body);
+  const to = [...(ev.data?.to ?? []), ...(ev.data?.received_for ?? [])].map(a => String(a).toLowerCase());
+  if (ev.type !== 'email.received' || !to.some(a => a.includes(env.SUPPORT_MAIL))) return json({ ok: true });
   try {
-    const mail = await PostalMime.parse(message.raw);
-    const from = (mail.from?.address || message.from).trim().toLowerCase();
-    const text = reply(mail.text);
-    const files = mail.attachments.filter(a => !a.related && a.content.byteLength <= 8_000_000).slice(0, 10);
-    const n = mail.subject?.match(/\[Ticket #(\d+)\]/)?.[1];
-    const t = n && await env.DB.prepare('SELECT id, channel FROM tickets WHERE id = ? AND email = ? AND closed_at IS NULL').bind(Number(n), from).first();
-    if (t) {
-      await say(env, t.channel, `📧 **Antwort per Mail:**\n\n${text}`, {}, files);
-      await env.DB.prepare('UPDATE tickets SET mail_id = ? WHERE id = ?').bind(mail.messageId ?? null, t.id).run();
-    } else {
-      const subject = (mail.subject ?? '').replace(/^\s*((re|aw|fwd?|wg)\s*:\s*)+/i, '').trim().slice(0, 150) || null;
-      await openTicket(env, { email: from, subject, text, mailId: mail.messageId ?? null, files });
-    }
+    const auth = { authorization: `Bearer ${env.RESEND_KEY}` };
+    const got = await fetch(`https://api.resend.com/emails/receiving/${encodeURIComponent(ev.data.email_id)}`, { headers: auth });
+    if (!got.ok) throw new Error(`Resend ${got.status}`);
+    const raw = await fetch((await got.json()).raw.download_url);
+    if (!raw.ok) throw new Error(`raw ${raw.status}`);
+    await inbound(env, await raw.arrayBuffer());
+    return json({ ok: true });
   } catch (e) {
     console.log('inbound', e.message);
-    // the mail is not lost: to the operator's inbox if one is set up, else back to the sender
-    if (env.FORWARD_TO) return message.forward(env.FORWARD_TO);
-    message.setReject('Deine Mail konnte gerade nicht angenommen werden. Versuch es bitte später noch einmal.');
+    return json({ error: 'later' }, 500);
   }
 }
