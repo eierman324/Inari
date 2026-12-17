@@ -423,9 +423,11 @@ document.addEventListener('click', e => {
   sessionStorage.setItem('mp_live', id);
   const nf = new Intl.NumberFormat('de-DE'), set = (k, v) => { document.querySelector(`[data-k="${k}"]`).textContent = v; };
   const pct = (r, w) => (r + w ? Math.round((100 * r) / (r + w)) : null);
+  let tick = 0;
   async function load() {
     if (document.hidden) return;
-    const c = await fetch(`/api/stats?id=${id}`).then(r => r.json()).catch(() => null);
+    // numbers every 5 s; the tab's own ping (which writes) only every 30 s
+    const c = await fetch(tick++ % 6 ? '/api/stats' : `/api/stats?id=${id}`).then(r => r.json()).catch(() => null);
     if (!c) return;
     const ai = c.ai_right + c.ai_wrong, hu = c.human_right + c.human_wrong, pa = pct(c.ai_right, c.ai_wrong), ph = pct(c.human_right, c.human_wrong);
     const tile = (t, x, y) => {
@@ -444,7 +446,7 @@ document.addEventListener('click', e => {
     set('verdict', pa === null || ph === null ? '' : d === 0 ? 'KI und Menschen liegen gleichauf.'
       : `${d > 0 ? 'Die KI' : 'Die Menschen'} liegen ${Math.abs(d)} Prozentpunkte vorn. Falsch: KI ${nf.format(c.ai_wrong)}, Menschen ${nf.format(c.human_wrong)}.`.replace('Die KI liegen', 'Die KI liegt'));
   }
-  load(); setInterval(load, 30000);
+  load(); setInterval(load, 5000);
   document.addEventListener('visibilitychange', load);
 })();
 </script>

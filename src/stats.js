@@ -14,12 +14,15 @@ export async function counts(env, scope) {
 export async function stats(req, env, url) {
   if (url.pathname !== '/api/stats' || req.method !== 'GET') return null;
   const id = url.searchParams.get('id'), now = Date.now();
-  if (/^[0-9a-f-]{36}$/.test(id ?? ''))
+  // only a ping (with id) writes; plain reads come every few seconds and stay cheap
+  if (/^[0-9a-f-]{36}$/.test(id ?? '')) {
     await env.DB.prepare('INSERT INTO presence (id, seen, uid) VALUES (?, ?, ?) ON CONFLICT(id) DO UPDATE SET seen = excluded.seen, uid = excluded.uid')
       .bind(id, now, await userId(env, req)).run();
-  await env.DB.prepare('DELETE FROM presence WHERE seen < ?').bind(now - LIVE_MS).run();
+    await env.DB.prepare('DELETE FROM presence WHERE seen < ?').bind(now - LIVE_MS).run();
+  }
   // online: signed-in users with a tab open; offline: every other user
-  const u = await env.DB.prepare('SELECT (SELECT COUNT(*) FROM users) AS users, (SELECT COUNT(DISTINCT p.uid) FROM presence p JOIN users ON users.id = p.uid) AS online').first();
+  const u = await env.DB.prepare('SELECT (SELECT COUNT(*) FROM users) AS users, (SELECT COUNT(DISTINCT p.uid) FROM presence p JOIN users ON users.id = p.uid WHERE p.seen >= ?) AS online')
+    .bind(now - LIVE_MS).first();
   return Response.json({ users: u.users, online: u.online, offline: u.users - u.online, ...await counts(env, '') }, { headers: { 'cache-control': 'no-store' } });
 }
 
