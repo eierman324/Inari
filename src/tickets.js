@@ -91,6 +91,8 @@ export async function tickets(req, env, url, ctx) {
         .catch(e => console.log('ticket', e.message)));
       return json({ type: 5, data: { flags: ephemeral ? 64 : 0 } });
     };
+    if (i.type === 3 && i.data?.custom_id === 'ticket:open' && env.TICKET_OPENER && !i.member?.roles?.includes(env.TICKET_OPENER))
+      return json({ type: 4, data: { content: 'Du kannst hier keine Tickets erstellen.', flags: 64 } });
     if (i.type === 3 && i.data?.custom_id === 'ticket:open') return later(true, async () => {
       const open = await env.DB.prepare('SELECT channel FROM tickets WHERE discord_user = ? AND closed_at IS NULL AND channel IS NOT NULL').bind(who).first('channel');
       if (open) return `Du hast schon ein offenes Ticket: <#${open}>`;
@@ -107,8 +109,28 @@ export async function tickets(req, env, url, ctx) {
     return json({ type: 4, data: { content: 'Das kenne ich nicht.', flags: 64 } });
   }
 
+  const relayAuth = env.RELAY_SECRET && req.headers.get('authorization') === `Bearer ${env.RELAY_SECRET}`;
+  // One-time setup: the ticket category with the support channel and its button. Answers the ids for wrangler.jsonc.
+  if (p === '/discord/setup' && m === 'POST') {
+    if (!relayAuth) return json({ error: 'unauthorized' }, 401);
+    if (env.TICKET_CATEGORY) return json({ error: 'schon eingerichtet' }, 409);
+    const guilds = await discord(env, '/users/@me/guilds');
+    if (guilds.length !== 1) return json({ error: 'Der Bot muss auf genau einem Server sein.', guilds: guilds.map(g => g.name) }, 409);
+    const g = guilds[0].id, team = { ...env, TICKET_GUILD: g };
+    const cat = await discord(env, `/guilds/${g}/channels`, { method: 'POST', body: { name: '🎫 Support', type: 4, permission_overwrites: overwrites(team) } });
+    const panel = await discord(env, `/guilds/${g}/channels`, { method: 'POST', body: {
+      name: '🎫𝘚𝘶𝘱𝘱𝘰𝘳𝘵', type: 0, parent_id: cat.id,
+      permission_overwrites: [...overwrites(team), ...(env.TICKET_OPENER ? [{ id: env.TICKET_OPENER, type: 0, allow: String(1024 | 65536), deny: '2048' }] : [])],
+    } });
+    await discord(env, `/channels/${panel.id}/messages`, { method: 'POST', body: {
+      content: '## 🎫 Support\nDu brauchst Hilfe mit MathePeace? Klick auf den Button. Dann bekommst du einen privaten Kanal, den nur du und das Team sehen.',
+      components: [{ type: 1, components: [{ type: 2, style: 1, label: 'Ticket erstellen', emoji: { name: '🎫' }, custom_id: 'ticket:open' }] }],
+    } });
+    return json({ TICKET_GUILD: g, TICKET_CATEGORY: cat.id, panel: panel.id });
+  }
+
   if (p === '/discord/relay') {
-    if (!env.RELAY_SECRET || req.headers.get('authorization') !== `Bearer ${env.RELAY_SECRET}`) return json({ error: 'unauthorized' }, 401);
+    if (!relayAuth) return json({ error: 'unauthorized' }, 401);
     // open mail tickets and their last mailed message, so the relay can catch up on what it missed
     if (m === 'GET') return json((await env.DB.prepare('SELECT channel, last_msg AS after FROM tickets WHERE email IS NOT NULL AND closed_at IS NULL AND channel IS NOT NULL').all()).results);
     if (m !== 'POST') return null;
@@ -163,6 +185,8 @@ export async function inbound(message, env) {
     }
   } catch (e) {
     console.log('inbound', e.message);
+    // the mail is not lost: to the operator's inbox if one is set up, else back to the sender
+    if (env.FORWARD_TO) return message.forward(env.FORWARD_TO);
     message.setReject('Deine Mail konnte gerade nicht angenommen werden. Versuch es bitte später noch einmal.');
   }
 }

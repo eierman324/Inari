@@ -139,6 +139,7 @@ assert.equal(parseResult(`<h2>Richtig !</h2> <div id='response'><h4>Lösung:</h4
     if (url.startsWith('https://discord.com/api/v10/')) {
       const body = init.body instanceof FormData ? { ...JSON.parse(init.body.get('payload_json')), files: init.body.getAll('files[0]').length } : init.body && JSON.parse(init.body);
       dc.push({ path: url.slice(27), method: init.method, body });
+      if (url.endsWith('/users/@me/guilds')) return Response.json([{ id: 'g', name: 'MathePeace' }]);
       return Response.json(url.endsWith('/channels') ? { id: 'ch' + ++chans } : {});
     }
     if (url === 'https://challenges.cloudflare.com/turnstile/v0/siteverify') {
@@ -295,7 +296,9 @@ assert.equal(parseResult(`<h2>Richtig !</h2> <div id='response'><h4>Lösung:</h4
     };
     assert.equal((await interact({ type: 1 }, false)).status, 401);
     assert.deepEqual(await (await interact({ type: 1 })).json(), { type: 1 });
-    const press = (id, channel_id) => interact({ type: 3, application_id: 'app', token: 'tok', channel_id, member: { user: { id: 'u7' } }, data: { custom_id: id } });
+    env.TICKET_OPENER = 'opener';
+    const press = (id, channel_id, roles = ['opener']) => interact({ type: 3, application_id: 'app', token: 'tok', channel_id, member: { user: { id: 'u7' }, roles }, data: { custom_id: id } });
+    assert.match((await (await press('ticket:open', undefined, [])).json()).data.content, /keine Tickets/);
     dc.length = 0;
     assert.equal((await (await press('ticket:open')).json()).type, 5);
     const own = dc.find(c => c.path === '/guilds/g/channels');
@@ -309,6 +312,18 @@ assert.equal(parseResult(`<h2>Richtig !</h2> <div id='response'><h4>Lösung:</h4
     assert.match(dc.at(-1).body.content, /geschlossen/);
     await press('ticket:open');
     assert.match(dc.at(-1).body.content, /Dein Ticket ist offen/, 'a new one after closing');
+
+    // one-time setup: category and support channel only the opener role can see, with the button
+    const setup = key => call('/discord/setup', { method: 'POST', headers: { authorization: `Bearer ${key}` } });
+    assert.equal((await setup('wrong')).status, 401);
+    assert.equal((await setup('rs')).status, 409, 'TICKET_CATEGORY is set already');
+    delete env.TICKET_CATEGORY;
+    dc.length = 0;
+    const ids = await (await setup('rs')).json();
+    assert.equal(ids.TICKET_GUILD, 'g');
+    assert.equal(dc[2].body.parent_id, ids.TICKET_CATEGORY);
+    assert.deepEqual(dc[2].body.permission_overwrites.at(-1), { id: 'opener', type: 0, allow: '66560', deny: '2048' });
+    assert.equal(dc[3].body.components[0].components[0].custom_id, 'ticket:open');
     delete env.DISCORD_BOT_TOKEN;
   }
 
