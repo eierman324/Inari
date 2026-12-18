@@ -59,9 +59,9 @@ async function mailCode(env, rid) {
 const esc = s => s.replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const codePage = (email, code) => new Response(`<!doctype html>
 <html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Dein Code · Inari</title><meta name="robots" content="noindex"><link rel="icon" href="/favicon.svg?v=fox" type="image/svg+xml">
+<title>Dein Code · Inari</title><meta name="robots" content="noindex"><link rel="icon" href="/favicon.svg?v=fox2" type="image/svg+xml">
 <link rel="stylesheet" href="/fonts/fonts.css"><link rel="stylesheet" href="/look.css?v=4j"><link rel="stylesheet" href="/legal/legal.css?v=5"></head>
-<body class="home"><header class="bar"><a class="logo" href="/"><img src="/logo.svg?v=fox" alt="">Inari<small>Beta</small></a></header>
+<body class="home"><header class="bar"><a class="logo" href="/"><img src="/logo.svg?v=fox2" alt="">Inari<small>Beta</small></a></header>
 <main class="legal code-page"><h1>Dein Code</h1>
 <p>Du hast die Anmeldung für <strong>${esc(email)}</strong> auf einem anderen Gerät oder in einem anderen Browser gestartet. Gib dort diesen Code ein:</p>
 <p class="code" aria-label="Code ${code.split('').join(' ')}">${code.slice(0, 3)} ${code.slice(3)}</p>
