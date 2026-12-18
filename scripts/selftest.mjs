@@ -407,3 +407,13 @@ assert.equal(parseResult(`<h2>Richtig !</h2> <div id='response'><h4>Lösung:</h4
   globalThis.fetch = mb;
 }
 console.log('selftest ok');
+
+// Kahoot's token challenge: our decoder must give what running Kahoot's JS gives (shape as kahoot.it sends it)
+{
+  const { solve } = await import('../src/kahoot.js');
+  const ch = `decode.call(this, 'kq3Bz0pLm9QwXr'); function decode(message) {var offset = (25\t*\t40 + 52) * 91 - 7; if(\tthis .angular.isObject(offset)) console.log("Offset derived as: {", offset, "}"); return  _.replace(message,/./g, function(char, position) {return String.fromCharCode((((char.charCodeAt(0)*position)+ offset ) % 77) + 48);});}`;
+  const run = Function('var _ = { replace: (s, a, b) => s.replace(a, b) }; this.angular = { isObject: () => false }; return ' + ch.replace(/this \./g, 'this.')).call({});
+  assert.equal(solve(ch), run, 'kahoot challenge');
+  assert.throws(() => solve(ch.replace('* 91', '* alert(1)')), /challenge/);
+}
+console.log('kahoot ok');

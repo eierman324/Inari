@@ -330,7 +330,10 @@ function pickerView(me) {
     h('ul', { class: 'profiles' },
       h('li', {}, h('button', { class: 'profile', type: 'button', onclick: e => open(e.currentTarget) },
         face('MatheBattle', true, 'MB'), h('span', { class: 'profile__name' }, 'MatheBattle'),
-        h('small', {}, a ? a.username : 'Konto verknüpfen')))),
+        h('small', {}, a ? a.username : 'Konto verknüpfen'))),
+      h('li', {}, h('button', { class: 'profile', type: 'button', onclick: () => (location.hash = '#/kahoot') },
+        face('Kahoot', true, 'K!'), h('span', { class: 'profile__name' }, 'Kahoot'),
+        h('small', {}, 'Mit PIN beitreten')))),
     err,
     h('a', { class: 'btn', href: '#/konto' }, 'Konto verwalten')));
 }
@@ -1052,6 +1055,95 @@ function taskView(task, { label, backTo, stats, again, result }) {
 }
 
 // Deeper pages slide in from the right, going back slides from the left.
+// Kahoot: join a live game with PIN and nickname and answer on the coloured tiles.
+// The worker (/api/kahoot) gets Kahoot's token and relays the socket; this speaks Kahoot's Bayeux messages.
+let kahootWs = null;
+const KAHOOT_END = {
+  4001: 'Du bist nicht mehr angemeldet.', 4002: 'Kahoot lässt uns gerade nicht rein. Versuch es später noch einmal.',
+  4003: 'Dieses Spiel will die Zwei-Schritt-Bestätigung, die geht hier noch nicht.', 4004: 'Zu dieser PIN läuft kein Spiel.',
+  4005: 'Dieses Spiel vergibt die Namen per Zufallsgenerator, das geht hier noch nicht.',
+};
+const TILES = [['Dreieck', '▲', '#e21b3c'], ['Raute', '◆', '#1368ce'], ['Kreis', '●', '#d89e00'], ['Quadrat', '■', '#26890c']];
+function kahootView(err) {
+  const form = h('form', { class: 'stack', onsubmit: e => {
+    e.preventDefault();
+    localStorage.setItem('mp_kahoot_nick', form.nick.value.trim());
+    kahootPlay(form.pin.value.replace(/\D/g, ''), form.nick.value.trim());
+  } },
+    h('label', { class: 'field' }, 'Game-PIN', h('span', { class: 'input' }, h('input', { name: 'pin', inputmode: 'numeric', autocomplete: 'off', pattern: '[0-9 ]{4,12}', required: '' }))),
+    h('label', { class: 'field' }, 'Nickname', h('span', { class: 'input' }, h('input', { name: 'nick', maxlength: '15', autocomplete: 'nickname', required: '' }))),
+    err && h('p', { class: 'error', role: 'alert' }, err),
+    h('button', { class: 'btn primary', type: 'submit' }, 'Beitreten', svg(ARROW)));
+  show(h('section', { class: 'kahoot' }, h('button', { class: 'back', onclick: logout }, svg(BACK), 'Tools'), h('h1', {}, 'Kahoot'), form));
+  form.nick.value = localStorage.getItem('mp_kahoot_nick') || '';
+  form.pin.focus();
+}
+function kahootPlay(pin, nick) {
+  const ws = kahootWs = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/api/kahoot?pin=${pin}`);
+  const stage = h('div', { class: 'kahoot__stage', 'aria-live': 'polite' });
+  show(h('section', { class: 'kahoot' }, h('button', { class: 'back', onclick: () => route() }, svg(BACK), 'Verlassen'),
+    h('p', { class: 'eyebrow' }, `PIN ${pin} · ${nick}`), stage));
+  const say = (title, line) => stage.replaceChildren(h('div', { class: 'kahoot__msg' }, h('h2', {}, title), line && h('p', {}, line)));
+  say('Verbinde …');
+  let id = 0, cid, sync = { l: 0, o: 0 }, joined = false, answered = false, over = null;
+  const send = m => ws.send(JSON.stringify([{ clientId: cid, ...m, id: String(++id) }]));
+  const ctl = data => send({ channel: '/service/controller', data: { gameid: pin, host: 'kahoot.it', ...data } });
+  const ping = ack => send({ channel: '/meta/connect', ext: { ack, timesync: { ...sync, tc: Date.now() } } });
+  const leave = (title, line) => { over = [title, line]; ws.close(); };
+  ws.onopen = () => send({ channel: '/meta/handshake', version: '1.0', minimumVersion: '1.0', supportedConnectionTypes: ['websocket', 'long-polling'],
+    advice: { timeout: 60000, interval: 0 }, ext: { ack: true, timesync: { tc: Date.now(), l: 0, o: 0 } } });
+  ws.onmessage = e => JSON.parse(e.data).forEach(m => {
+    const d = m.data, c = typeof d?.content === 'string' ? JSON.parse(d.content || '{}') : {};
+    if (m.channel === '/meta/handshake') {
+      if (!m.clientId) return leave('Kahoot lässt uns gerade nicht rein.');
+      cid = m.clientId;
+      const t = m.ext.timesync, l = Math.round((Date.now() - t.tc - t.p) / 2);
+      sync = { l, o: t.ts - t.tc - l };
+      send({ channel: '/meta/connect', advice: { timeout: 0 }, ext: { ack: 0, timesync: { ...sync, tc: Date.now() } } });
+    } else if (m.channel === '/meta/connect' && m.ext) {
+      if (!joined) {
+        joined = true;
+        ctl({ type: 'login', name: nick, content: JSON.stringify({ device: { userAgent: navigator.userAgent, screen: { width: screen.width, height: screen.height } } }) });
+      }
+      ping(m.ext.ack);
+    } else if (m.channel === '/service/status' && d?.status === 'LOCKED') leave('Das Spiel ist gesperrt.', 'Die Lehrkraft lässt gerade niemanden mehr rein.');
+    else if (m.channel === '/service/controller' && d?.type === 'loginResponse') {
+      if (d.error) return leave(/duplicate/i.test(d.description) ? 'Den Namen gibt es in diesem Spiel schon.' : 'Beitritt abgelehnt.', d.description);
+      ctl({ type: 'message', id: 16, content: JSON.stringify({ usingNamerator: false }) });
+      say(`Du bist drin, ${nick}!`, 'Siehst du deinen Namen vorne? Gleich geht es los.');
+    } else if (m.channel === '/service/player' && d) {
+      if (d.id === 9) say('Los geht’s!', 'Die erste Frage kommt gleich.');
+      else if (d.id === 1) say(`Frage ${c.questionIndex + 1}`, 'Lies die Frage vorne.');
+      else if (d.id === 2) question(c);
+      else if (d.id === 4 && !answered) say('Zeit ist um.');
+      else if (d.id === 8) say(c.isCorrect ? `Richtig! +${c.points ?? 0}` : 'Leider falsch.', [c.totalScore != null && `${c.totalScore} Punkte`, c.rank && `Platz ${c.rank}`].filter(Boolean).join(' · '));
+      else if (d.id === 3) say('Spiel vorbei!', [c.rank && `Du bist auf Platz ${c.rank}`, c.totalScore != null && `${c.totalScore} Punkte`].filter(Boolean).join(' · '));
+      else if (d.id === 5) say('Noch eine Runde!', 'Warte, bis es wieder losgeht.');
+      else if (d.id === 10) leave(c.kickCode ? 'Du wurdest aus dem Spiel entfernt.' : 'Das Spiel ist zu Ende.');
+    }
+  });
+  function question(c) {
+    const type = c.gameBlockType || c.type || 'quiz';
+    const n = c.numberOfChoices ?? c.quizQuestionAnswers?.[c.questionIndex] ?? 4;
+    answered = false;
+    // shortcut: only single-choice questions (quiz, true/false, poll); the other kinds (multiple select, puzzle, text, slider) come later
+    if (!['quiz', 'survey'].includes(type) || n < 1) return say(`Frage ${c.questionIndex + 1}`, 'Diese Frage-Art geht hier noch nicht. Antworte diesmal vorne oder lass sie aus.');
+    stage.replaceChildren(h('div', { class: 'kahoot__tiles' }, TILES.slice(0, Math.min(n, 4)).map(([name, sym, col], choice) =>
+      h('button', { type: 'button', style: `--c:${col}`, 'aria-label': name, onclick: () => {
+        answered = true;
+        ctl({ type: 'message', id: 45, content: JSON.stringify({ type, choice, questionIndex: c.questionIndex, meta: { lag: sync.l || 30 } }) });
+        say('Antwort ist raus.', 'Mal sehen, ob sie stimmt …');
+      } }, sym))));
+  }
+  ws.onclose = e => {
+    if (kahootWs !== ws) return; // the user left
+    kahootWs = null;
+    if (over) return stage.replaceChildren(h('div', { class: 'kahoot__msg' }, h('h2', {}, over[0]), over[1] && h('p', {}, over[1]),
+      h('button', { class: 'btn primary', onclick: () => route() }, 'Neues Spiel')));
+    kahootView(KAHOOT_END[e.code] || (joined ? 'Die Verbindung zu Kahoot ist abgerissen.' : 'Kahoot ist gerade nicht erreichbar.'));
+  };
+}
+
 const depth = hash => (hash.startsWith('#/training') || hash.startsWith('#/play') || hash.startsWith('#/solve') ? 2 : hash.startsWith('#/battle') ? 1 : 0);
 let lastDepth = depth(location.hash);
 let swipe = null;
@@ -1061,6 +1153,13 @@ async function route() {
   lastDepth = d;
   swipe = null;
   const [path, q] = location.hash.slice(1).split('?');
+  kahootWs?.close(); kahootWs = null; // leaving the page leaves the game
+  if (path === '/kahoot') {
+    const me = await call('/api/me').catch(() => null);
+    if (!me) return loginView();
+    header(me.email);
+    return kahootView();
+  }
   if (path === '/konto' || !acc() || !sessionStorage.getItem(SESSION)) {
     const me = await call('/api/me').catch(() => null);
     if (!me) return loginView();

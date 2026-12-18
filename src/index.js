@@ -4,6 +4,7 @@ import { accounts, userId } from './accounts.js';
 import { stats, count } from './stats.js';
 import { contact } from './contact.js';
 import { tickets, sweep } from './tickets.js';
+import { kahoot } from './kahoot.js';
 
 // The Mathebattle session cookies travel to the browser AES-GCM sealed, so the worker keeps no Mathebattle state.
 // The task goes to the browser without its hidden fields; those come back sealed in a ticket,
@@ -63,7 +64,7 @@ export default {
       return Response.redirect(`https://inari.eierman.cc${url.pathname}${url.search}`, 302);
     if (url.pathname === '/discord') return Response.redirect('https://discord.gg/wz9rEh5CEz', 302); // temporary on purpose: the invite may change
     try {
-      const done = await accounts(req, env, url) ?? await contact(req, env, url) ?? await tickets(req, env, url, ctx) ?? await stats(req, env, url);
+      const done = await accounts(req, env, url) ?? await contact(req, env, url) ?? await tickets(req, env, url, ctx) ?? await stats(req, env, url) ?? await kahoot(req, env, url);
       if (done) return done;
       if (url.pathname === '/api/battles' && req.method === 'GET') {
         const cookies = await open(env, req.headers.get('x-session'));
