@@ -99,7 +99,12 @@ function daysLeft(end) {
   const today = new Date(); today.setHours(0, 0, 0, 0);
   return Math.round((new Date(2000 + y, m - 1, d) - today) / 864e5);
 }
-const isOpen = end => (daysLeft(end) ?? -1) >= 0;
+// with the time from "Spielbar" (b.time, when the server read it) a battle is over at that minute, otherwise at the end of the day
+function isOpen(b) {
+  if (!b.time) return (daysLeft(b.end) ?? -1) >= 0;
+  const [d, m, y] = b.end.split('.').map(Number), [hh, mm] = b.time.split(':').map(Number);
+  return new Date(2000 + y, m - 1, d, hh, mm) > Date.now();
+}
 
 // Allowlist for task text and answer forms from Mathebattle: text markup, MathML, form fields; no scripts or links.
 const TAGS = new Set('p br span em strong b i sub sup div label h3 h4 table tbody tr td img math mrow mi mn mo ms mtext mspace msup msub msubsup mfrac msqrt mroot mstyle mover munder munderover mtable mtr mtd mpadded mphantom menclose semantics'.split(' '));
@@ -391,14 +396,14 @@ async function battlesView() {
   loading();
   const { battles } = await api('/api/battles');
   battleNames = new Map(battles.map(b => [b.id, b.name]));
-  const open = battles.filter(b => isOpen(b.end));
+  const open = battles.filter(b => isOpen(b));
   const soon = open.filter(b => daysLeft(b.end) <= 3);
   const name = acc()?.username || '';
 
   const list = h('div');
   const draw = () => {
     const q = query.toLowerCase();
-    const shown = battles.filter(b => (filter === 'open' ? isOpen(b.end) : !isOpen(b.end)) && b.name.toLowerCase().includes(q));
+    const shown = battles.filter(b => (filter === 'open' ? isOpen(b) : !isOpen(b)) && b.name.toLowerCase().includes(q));
     const courses = new Map();
     for (const b of shown) courses.set(b.course, [...(courses.get(b.course) || []), b]);
     let i = 0;
@@ -443,10 +448,10 @@ async function battlesView() {
 }
 
 function card(b) {
-  const days = daysLeft(b.end), open = isOpen(b.end);
+  const days = daysLeft(b.end), open = isOpen(b);
   const pill = days == null ? h('span', { class: 'pill' }, 'Gruppe')
     : !open ? h('span', { class: 'pill' }, 'vorbei')
-    : days <= 3 ? h('span', { class: 'pill soon' }, days === 0 ? 'endet heute' : days === 1 ? 'noch 1 Tag' : `noch ${days} Tage`)
+    : days <= 3 ? h('span', { class: 'pill soon' }, days === 0 ? `endet heute${b.time ? ` um ${b.time}` : ''}` : days === 1 ? 'noch 1 Tag' : `noch ${days} Tage`)
     : h('span', { class: 'pill open' }, 'offen');
   return h('li', {}, h('button', { class: `card ${open ? 'is-open' : days == null ? '' : 'is-past'}`, onclick: () => (location.hash = `#/battle/${b.id}`) },
     h('div', {}, pill),

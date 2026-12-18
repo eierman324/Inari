@@ -70,11 +70,13 @@ export default {
         const page = await get(cookies, '/');
         if (page.status !== 200) return json({ error: 'session expired' }, 401);
         const battles = parseBattles(page.html);
-        // group battles show no end on the list; their start page has it ("von … bis 18.01.2027, 17:07")
-        await Promise.all(battles.filter(b => !b.end).map(async b => {
+        // group battles show no end on the list, the others only the day; the start page has both ("von … bis 18.01.2027, 17:07").
+        // Read only where it matters: no end, or an end within a day of now (whether it is over yet depends on the time)
+        const near = b => { const [d, m, y] = b.end.split('.').map(Number); return Math.abs(Date.UTC(2000 + y, m - 1, d) - Date.now()) < 2 * 864e5; };
+        await Promise.all(battles.filter(b => !b.end || near(b)).map(async b => {
           const p = await get(cookies, `/edu_battles/start/${b.id}`).catch(() => null);
-          const bis = p?.status === 200 && parseBattle(p.html).playable?.match(/bis (\d\d)\.(\d\d)\.\d\d(\d\d)/);
-          if (bis) b.end = `${bis[1]}.${bis[2]}.${bis[3]}`;
+          const bis = p?.status === 200 && parseBattle(p.html).playable?.match(/bis (\d\d)\.(\d\d)\.\d\d(\d\d)(?:,\s*(\d\d:\d\d))?/);
+          if (bis) { b.end = `${bis[1]}.${bis[2]}.${bis[3]}`; b.time = bis[4] ?? null; }
         }));
         return json({ battles, session: await seal(env, cookies) });
       }
