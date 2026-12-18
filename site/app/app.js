@@ -396,6 +396,7 @@ async function battlesView() {
   loading();
   const { battles } = await api('/api/battles');
   battleNames = new Map(battles.map(b => [b.id, b.name]));
+  loadProgress();
   const open = battles.filter(b => isOpen(b));
   const soon = open.filter(b => daysLeft(b.end) <= 3);
   const name = acc()?.username || '';
@@ -445,16 +446,57 @@ async function battlesView() {
   // measure once the chips are on the page (after the transition swap) and on every resize
   new ResizeObserver(() => { moveInd(); requestAnimationFrame(() => chips.classList.add('ready')); }).observe(chips);
   countUp(nOpen, open.length); countUp(nAll, battles.length);
+
+  // Progress per battle: only a battle's own page has it, so it is fetched after the list shows, a few at a time.
+  // A battle that is over no longer changes: its progress is kept in this browser and never fetched again.
+  const total = h('p', { class: 'lead' });
+  document.querySelector('.hero .lead')?.after(total);
+  const sum = () => {
+    const known = battles.filter(b => progress.has(b.id)).map(b => progress.get(b.id));
+    if (!known.length) return;
+    const done = known.reduce((s, p) => s + p.done, 0), goal = known.reduce((s, p) => s + p.goal, 0);
+    total.textContent = `${known.filter(p => p.done >= p.goal).length} von ${known.length} Battles erledigt, ${goal ? Math.round((100 * done) / goal) : 100} % aller Aufgaben.`;
+  };
+  sum();
+  const queue = [...open, ...battles.filter(b => !isOpen(b) && !progress.has(b.id))];
+  const worker = async () => {
+    for (let b; (b = queue.shift()) && list.isConnected;) {
+      const { battle } = await api(`/api/battles/${b.id}`).catch(() => ({}));
+      if (!battle?.types.length) continue;
+      progress.set(b.id, { done: battle.types.reduce((s, t) => s + Math.min(t.correct, t.goal), 0), goal: battle.types.reduce((s, t) => s + t.goal, 0) });
+      if (!isOpen(b)) saveProgress();
+      list.querySelector(`[data-prog="${b.id}"]`)?.replaceChildren(progRing(b.id));
+      sum();
+    }
+  };
+  [1, 2, 3, 4].forEach(worker);
+}
+
+// battle id -> { done, goal } right answers, for the account in use; past battles are kept in localStorage
+const PROG = () => `mp_prog_${acc()?.id}`;
+let progress = new Map(), progressFor = null;
+function loadProgress() {
+  if (progressFor === PROG()) return;
+  progressFor = PROG();
+  progress = new Map(Object.entries(JSON.parse(localStorage.getItem(progressFor) || '{}')).map(([k, v]) => [Number(k), v]));
+}
+const saveProgress = () => localStorage.setItem(progressFor, JSON.stringify(Object.fromEntries(progress)));
+function progRing(id) {
+  const p = progress.get(id);
+  if (!p) return '';
+  const pct = p.goal ? (100 * Math.min(p.done, p.goal)) / p.goal : 100;
+  return ring(pct, '', `sm${pct >= 100 ? ' done' : ''}`);
 }
 
 function card(b) {
+  loadProgress();
   const days = daysLeft(b.end), open = isOpen(b);
   const pill = days == null ? h('span', { class: 'pill' }, 'Gruppe')
     : !open ? h('span', { class: 'pill' }, 'vorbei')
     : days <= 3 ? h('span', { class: 'pill soon' }, days === 0 ? `endet heute${b.time ? ` um ${b.time}` : ''}` : days === 1 ? 'noch 1 Tag' : `noch ${days} Tage`)
     : h('span', { class: 'pill open' }, 'offen');
   return h('li', {}, h('button', { class: `card ${open ? 'is-open' : days == null ? '' : 'is-past'}`, onclick: () => (location.hash = `#/battle/${b.id}`) },
-    h('div', {}, pill),
+    h('div', { class: 'card__top' }, pill, h('span', { 'data-prog': b.id }, progRing(b.id))),
     h('span', { class: 'card__name' }, b.name),
     h('span', { class: 'card__foot' }, h('span', {}, b.end ? `bis ${b.end}` : 'ohne Enddatum'), h('span', { class: 'arrow' }, svg(ARROW)))));
 }
