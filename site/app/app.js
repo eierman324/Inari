@@ -1133,26 +1133,26 @@ async function kahootPlay(pin, nick) {
   const pic = x => { const u = typeof x === 'string' ? x : x?.url || (x?.id && `https://media.kahoot.it/${x.id}`); return /^https:\/\//.test(u || '') ? u : null; };
   // ready = id 1 ("get ready"): show what Kahoot already told us, tiles locked until the question starts (id 2)
   function question(c, ready) {
-    const type = c.gameBlockType || c.type || 'quiz';
-    const n = c.numberOfChoices ?? c.choices?.length ?? c.quizQuestionAnswers?.[c.questionIndex] ?? 4;
+    const type = c.gameBlockType || c.type || 'quiz', qi = c.questionIndex ?? c.gameBlockIndex, label = qi >= 0 ? `Frage ${qi + 1}` : 'Frage';
+    const n = c.numberOfChoices ?? c.choices?.length ?? c.quizQuestionAnswers?.[qi] ?? 4;
     answered = false;
     // Kahoot sends title, image and choices only when the host turned on "show questions on players' devices"
     const title = plain(c.title), img = pic(c.image), choices = (c.choices ?? []).map(x => ({ text: plain(x?.answer), img: pic(x?.image) }));
-    const head = [h('p', { class: 'eyebrow' }, `Frage ${c.questionIndex + 1}`), title && h('h2', { class: 'kahoot__q' }, title),
-      img && h('img', { class: 'kahoot__img', src: img, alt: plain(c.imageMetadata?.altText) || 'Bild zur Frage' })];
+    const head = [h('p', { class: 'eyebrow' }, label), title && h('h2', { class: 'kahoot__q' }, title)];
+    const pict = img && h('img', { class: 'kahoot__img', src: img, alt: plain(c.imageMetadata?.altText) || 'Bild zur Frage' });
     // shortcut: only single-choice questions (quiz, true/false, poll); the other kinds (multiple select, puzzle, text, slider) come later
-    if (!['quiz', 'survey'].includes(type) || n < 1) return stage.replaceChildren(...head.filter(Boolean),
+    if (!['quiz', 'survey'].includes(type) || n < 1) return stage.replaceChildren(...[...head, pict].filter(Boolean),
       h('p', { class: 'kahoot__note' }, ready ? 'Gleich geht es los.' : 'Diese Frage-Art geht hier noch nicht. Antworte diesmal vorne oder lass sie aus.'));
-    if (ready && !title && !img && !choices.length) return say(`Frage ${c.questionIndex + 1}`, 'Lies die Frage vorne.');
+    if (ready && !title && !img && !choices.length) return say(label, 'Lies die Frage vorne.');
     stage.replaceChildren(...[...head, ready && h('p', { class: 'kahoot__note' }, 'Gleich kannst du antworten …')].filter(Boolean),
-      h('div', { class: 'kahoot__tiles' }, TILES.slice(0, Math.min(n, 4)).map(([name, sym, col], choice) => {
+      h('div', { class: 'kahoot__body' }, pict, h('div', { class: 'kahoot__tiles' }, TILES.slice(0, Math.min(n, 4)).map(([name, sym, col], choice) => {
         const ch = choices[choice] || {};
         return h('button', { type: 'button', style: `--c:${col}`, ...(ready && { disabled: '' }), 'aria-label': ch.text ? `${name}: ${ch.text}` : name, onclick: () => {
           answered = true;
-          ctl({ type: 'message', id: 45, content: JSON.stringify({ type, choice, questionIndex: c.questionIndex, meta: { lag: sync.l || 30 } }) });
+          ctl({ type: 'message', id: 45, content: JSON.stringify({ type, choice, questionIndex: qi, meta: { lag: sync.l || 30 } }) });
           say('Antwort ist raus.', 'Mal sehen, ob sie stimmt …');
         } }, ch.img ? h('img', { src: ch.img, alt: ch.text || name }) : sym, ch.text && h('span', {}, ch.text));
-      })));
+      }))));
   }
   ws.onclose = e => {
     if (kahootWs !== ws) return; // the user left
