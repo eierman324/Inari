@@ -57,6 +57,7 @@ const json = (data, status = 200) => Response.json(data, { status, headers: { 'c
 export default {
   async fetch(req, env, ctx) {
     const url = new URL(req.url);
+    if (url.pathname === '/discord') return Response.redirect('https://discord.gg/wz9rEh5CEz', 302); // temporary on purpose: the invite may change
     try {
       const done = await accounts(req, env, url) ?? await contact(req, env, url) ?? await tickets(req, env, url, ctx) ?? await stats(req, env, url);
       if (done) return done;
