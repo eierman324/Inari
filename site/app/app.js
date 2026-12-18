@@ -428,11 +428,12 @@ async function battlesView() {
   // swipe left / right switches the tab
   swipe = { left: () => TABS.indexOf(filter) < TABS.length - 1 && pick(TABS[TABS.indexOf(filter) + 1], 1), right: () => TABS.indexOf(filter) > 0 && pick(TABS[TABS.indexOf(filter) - 1], -1) };
   const nOpen = h('b', {}, '0'), nAll = h('b', {}, '0');
+  const total = h('p', { class: 'lead' }); // filled in once progress comes in (below)
 
   show(
     h('div', { class: 'hero' },
       h('div', {}, h('p', { class: 'eyebrow' }, 'Deine Battles'), h('h1', {}, name ? `Hallo ${name.split(/[-_ ]/)[0]}.` : 'Hallo.'),
-        h('p', { class: 'lead' }, open.length ? `${open.length} ${open.length === 1 ? 'Battle ist' : 'Battles sind'} gerade offen${soon.length ? `, ${soon.length} davon enden in den nächsten drei Tagen` : ''}.` : 'Gerade ist kein Battle offen.')),
+        h('p', { class: 'lead' }, open.length ? `${open.length} ${open.length === 1 ? 'Battle ist' : 'Battles sind'} gerade offen${soon.length ? `, ${soon.length} davon enden in den nächsten drei Tagen` : ''}.` : 'Gerade ist kein Battle offen.'), total),
       h('div', { class: 'stats' },
         h('div', { class: 'stat hot' }, nOpen, h('span', {}, 'offen')),
         h('div', { class: 'stat' }, nAll, h('span', {}, 'insgesamt')))),
@@ -449,8 +450,6 @@ async function battlesView() {
 
   // Progress per battle: only a battle's own page has it, so it is fetched after the list shows, a few at a time.
   // A battle that is over no longer changes: its progress is kept in this browser and never fetched again.
-  const total = h('p', { class: 'lead' });
-  document.querySelector('.hero .lead')?.after(total);
   const sum = () => {
     const known = battles.filter(b => progress.has(b.id)).map(b => progress.get(b.id));
     if (!known.length) return;
@@ -459,8 +458,10 @@ async function battlesView() {
   };
   sum();
   const queue = [...open, ...battles.filter(b => !isOpen(b) && !progress.has(b.id))];
+  // the page swap is animated, so the list is not on the page yet: stop on leaving, not on "not shown"
+  const here = location.hash;
   const worker = async () => {
-    for (let b; (b = queue.shift()) && list.isConnected;) {
+    for (let b; location.hash === here && (b = queue.shift());) {
       const { battle } = await api(`/api/battles/${b.id}`).catch(() => ({}));
       if (!battle?.types.length) continue;
       progress.set(b.id, { done: battle.types.reduce((s, t) => s + Math.min(t.correct, t.goal), 0), goal: battle.types.reduce((s, t) => s + t.goal, 0) });
