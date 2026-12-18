@@ -1120,7 +1120,7 @@ async function kahootPlay(pin, nick) {
       say(`Du bist drin, ${nick}!`, 'Siehst du deinen Namen vorne? Gleich geht es los.');
     } else if (m.channel === '/service/player' && d) {
       if (d.id === 9) say('Los geht’s!', 'Die erste Frage kommt gleich.');
-      else if (d.id === 1) say(`Frage ${c.questionIndex + 1}`, plain(c.title) || 'Lies die Frage vorne.');
+      else if (d.id === 1) question(c, true);
       else if (d.id === 2) question(c);
       else if (d.id === 4 && !answered) say('Zeit ist um.');
       else if (d.id === 8) say(c.isCorrect ? `Richtig! +${c.points ?? 0}` : 'Leider falsch.', [c.totalScore != null && `${c.totalScore} Punkte`, c.rank && `Platz ${c.rank}`].filter(Boolean).join(' · '));
@@ -1129,20 +1129,30 @@ async function kahootPlay(pin, nick) {
       else if (d.id === 10) leave(c.kickCode ? 'Du wurdest aus dem Spiel entfernt.' : 'Das Spiel ist zu Ende.');
     }
   });
-  function question(c) {
+  // Kahoot gives an image as a URL or as {id|url}; ids live on its media host
+  const pic = x => { const u = typeof x === 'string' ? x : x?.url || (x?.id && `https://media.kahoot.it/${x.id}`); return /^https:\/\//.test(u || '') ? u : null; };
+  // ready = id 1 ("get ready"): show what Kahoot already told us, tiles locked until the question starts (id 2)
+  function question(c, ready) {
     const type = c.gameBlockType || c.type || 'quiz';
-    const n = c.numberOfChoices ?? c.quizQuestionAnswers?.[c.questionIndex] ?? 4;
+    const n = c.numberOfChoices ?? c.choices?.length ?? c.quizQuestionAnswers?.[c.questionIndex] ?? 4;
     answered = false;
+    // Kahoot sends title, image and choices only when the host turned on "show questions on players' devices"
+    const title = plain(c.title), img = pic(c.image), choices = (c.choices ?? []).map(x => ({ text: plain(x?.answer), img: pic(x?.image) }));
+    const head = [h('p', { class: 'eyebrow' }, `Frage ${c.questionIndex + 1}`), title && h('h2', { class: 'kahoot__q' }, title),
+      img && h('img', { class: 'kahoot__img', src: img, alt: plain(c.imageMetadata?.altText) || 'Bild zur Frage' })];
     // shortcut: only single-choice questions (quiz, true/false, poll); the other kinds (multiple select, puzzle, text, slider) come later
-    if (!['quiz', 'survey'].includes(type) || n < 1) return say(`Frage ${c.questionIndex + 1}`, 'Diese Frage-Art geht hier noch nicht. Antworte diesmal vorne oder lass sie aus.');
-    // Kahoot sends title and choices only when the host turned on "show questions on players' devices"
-    const title = plain(c.title), texts = (c.choices ?? []).map(x => plain(x?.answer));
-    stage.replaceChildren(...[title && h('h2', { class: 'kahoot__q' }, title), h('div', { class: 'kahoot__tiles' }, TILES.slice(0, Math.min(n, 4)).map(([name, sym, col], choice) =>
-      h('button', { type: 'button', style: `--c:${col}`, 'aria-label': texts[choice] ? `${name}: ${texts[choice]}` : name, onclick: () => {
-        answered = true;
-        ctl({ type: 'message', id: 45, content: JSON.stringify({ type, choice, questionIndex: c.questionIndex, meta: { lag: sync.l || 30 } }) });
-        say('Antwort ist raus.', 'Mal sehen, ob sie stimmt …');
-      } }, sym, texts[choice] && h('span', {}, texts[choice]))))].filter(Boolean));
+    if (!['quiz', 'survey'].includes(type) || n < 1) return stage.replaceChildren(...head.filter(Boolean),
+      h('p', { class: 'kahoot__note' }, ready ? 'Gleich geht es los.' : 'Diese Frage-Art geht hier noch nicht. Antworte diesmal vorne oder lass sie aus.'));
+    if (ready && !title && !img && !choices.length) return say(`Frage ${c.questionIndex + 1}`, 'Lies die Frage vorne.');
+    stage.replaceChildren(...[...head, ready && h('p', { class: 'kahoot__note' }, 'Gleich kannst du antworten …')].filter(Boolean),
+      h('div', { class: 'kahoot__tiles' }, TILES.slice(0, Math.min(n, 4)).map(([name, sym, col], choice) => {
+        const ch = choices[choice] || {};
+        return h('button', { type: 'button', style: `--c:${col}`, ...(ready && { disabled: '' }), 'aria-label': ch.text ? `${name}: ${ch.text}` : name, onclick: () => {
+          answered = true;
+          ctl({ type: 'message', id: 45, content: JSON.stringify({ type, choice, questionIndex: c.questionIndex, meta: { lag: sync.l || 30 } }) });
+          say('Antwort ist raus.', 'Mal sehen, ob sie stimmt …');
+        } }, ch.img ? h('img', { src: ch.img, alt: ch.text || name }) : sym, ch.text && h('span', {}, ch.text));
+      })));
   }
   ws.onclose = e => {
     if (kahootWs !== ws) return; // the user left
