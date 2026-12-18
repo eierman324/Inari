@@ -155,7 +155,7 @@ function sandbox(figHtml) {
   frame.srcdoc = `<!doctype html><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src https://mathebattle.de 'unsafe-inline'; style-src 'unsafe-inline'; img-src https://mathebattle.de data:">
 <base href="https://mathebattle.de/">
-<style>html,body{margin:0;background:#f3f5f9;overflow:hidden}#mp{display:inline-block;padding:8px}#mp>*{float:none!important;margin:0!important}canvas{display:block}</style>
+<style>html,body{margin:0;background:#f6efe4;overflow:hidden}#mp{display:inline-block;padding:8px}#mp>*{float:none!important;margin:0!important}canvas{display:block}</style>
 <script src="/js/jquery.min.js"></script><script src="/js/mathebattle/kosy_2d.js"></script>
 <div id="mp">${figHtml}</div>
 <script>addEventListener('load',()=>setTimeout(()=>{const m=document.getElementById('mp');let snap=null;try{snap=document.querySelector('canvas').toDataURL('image/png')}catch(e){}parent.postMessage({mpFig:${id},w:m.offsetWidth,h:m.offsetHeight,snap},'*')},50))</script>`;
@@ -789,7 +789,7 @@ async function fly(from, to) {
     { transform: `translate(${dx}px, ${dy}px) scale(.9)`, opacity: .2 },
   ], { duration: 800, easing: 'cubic-bezier(.5,0,.3,1)' }).finished;
   ghost.remove();
-  to.animate?.([{ boxShadow: '0 0 0 0 rgba(122,162,247,.9)' }, { boxShadow: '0 0 0 18px rgba(122,162,247,0)' }], { duration: 600 });
+  to.animate?.([{ boxShadow: '0 0 0 0 rgba(242, 85, 44,.9)' }, { boxShadow: '0 0 0 18px rgba(242, 85, 44,0)' }], { duration: 600 });
 }
 // a burst of confetti from one point, on a canvas over the page that removes itself
 function confetti(x, y, n = 90) {
@@ -798,7 +798,7 @@ function confetti(x, y, n = 90) {
   c.width = innerWidth * devicePixelRatio; c.height = innerHeight * devicePixelRatio;
   document.body.append(c);
   const g = c.getContext('2d'); g.scale(devicePixelRatio, devicePixelRatio);
-  const colors = ['#7aa2f7', '#7fd1a0', '#e8c170', '#f08a8a', '#c3a6ff', '#eef2f8'];
+  const colors = ['#f2552c', '#7fd1a0', '#e8c170', '#f08a8a', '#c3a6ff', '#f6efe4'];
   const parts = Array.from({ length: n }, () => {
     const a = Math.random() * Math.PI * 2, v = 4 + Math.random() * 9;
     return { x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 5, r: Math.random() * 6, vr: (Math.random() - .5) * .4, w: 5 + Math.random() * 6, hgt: 3 + Math.random() * 4, c: colors[Math.floor(Math.random() * colors.length)] };

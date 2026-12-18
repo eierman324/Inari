@@ -1,8 +1,8 @@
 /* Landing page: mock-ups of the real app, in the app's own look (/look.css, /app/app.css), scoped to .mp */
-.mp { --bg: #0b0d12; --surface: #151922; --surface-2: #1c212c; --ink: #eef2f8; --muted: #959eb0; --faint: #6f788c;
-  --accent: #7aa2f7; --accent-ink: #081022; --ok: #7fd1a0; --warn: #e8c170;
-  --line: color-mix(in oklab, #eef2f8 11%, transparent); --line-2: color-mix(in oklab, #eef2f8 20%, transparent);
-  --tint: color-mix(in oklab, #eef2f8 8%, #0b0d12);
+.mp { --bg: #110f17; --surface: #1b1823; --surface-2: #24202d; --ink: #f6efe4; --muted: #a79e98; --faint: #7a716c;
+  --accent: #f2552c; --accent-ink: #16131f; --ok: #7fd1a0; --warn: #e8c170;
+  --line: color-mix(in oklab, #f6efe4 11%, transparent); --line-2: color-mix(in oklab, #f6efe4 20%, transparent);
+  --tint: color-mix(in oklab, #f6efe4 8%, #110f17);
   color: var(--ink); font: 15px/1.5 "Reddit Sans", system-ui, sans-serif; text-align: left; letter-spacing: 0; }
 .mp * { box-sizing: border-box; }
 .mp b, .mp strong { font-weight: 500; }
@@ -28,7 +28,7 @@
 .mp-pill.open::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: var(--accent-ink); }
 .mp-pill.soon { background: var(--warn); color: #1b1408; border-color: transparent; }
 .mp-field { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 18px; }
-.mp-field span { flex: 1; height: 48px; display: flex; align-items: center; padding: 0 14px; border-radius: 14px; border: 1px solid var(--accent); box-shadow: 0 0 0 3px rgba(122, 162, 247, .25); background: var(--surface); color: var(--ink); font: 500 18px "JetBrains Mono", ui-monospace, monospace; }
+.mp-field span { flex: 1; height: 48px; display: flex; align-items: center; padding: 0 14px; border-radius: 14px; border: 1px solid var(--accent); box-shadow: 0 0 0 3px rgba(242, 85, 44, .25); background: var(--surface); color: var(--ink); font: 500 18px "JetBrains Mono", ui-monospace, monospace; }
 .mp-preview { color: var(--accent); font-size: 17px; margin: 8px 0 0 32px; }
 
 /* overview */
@@ -45,7 +45,7 @@
 .mp-course i { font-style: normal; color: var(--faint); margin-left: 6px; }
 .mp-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .mp-card { display: flex; flex-direction: column; gap: 10px; padding: 14px; min-height: 118px; border-radius: 18px; background: var(--surface); border: 1px solid var(--line); }
-.mp-card.open { border-color: rgba(122, 162, 247, .45); }
+.mp-card.open { border-color: rgba(242, 85, 44, .45); }
 .mp-card.past { opacity: .7; }
 .mp-card__name { font-size: 14px; font-weight: 500; line-height: 1.3; min-height: 2.6em; }
 .mp-card__foot { margin-top: auto; display: flex; align-items: center; justify-content: space-between; font-size: 11px; color: var(--muted); }
@@ -55,7 +55,7 @@
 
 /* battle */
 .mp-head { display: grid; grid-template-columns: 1fr auto; gap: 16px; align-items: center; padding: 18px; border-radius: 20px; border: 1px solid var(--line);
-  background: linear-gradient(165deg, rgba(74, 106, 168, .5), var(--surface) 60%); margin-bottom: 16px; }
+  background: linear-gradient(165deg, rgba(168, 54, 26, .5), var(--surface) 60%); margin-bottom: 16px; }
 .mp-facts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
 .mp-fact { padding: 3px 10px; border-radius: 999px; background: var(--tint); font-size: 11px; color: var(--muted); }
 .mp-fact b { color: var(--ink); }
@@ -84,7 +84,7 @@
 .mp-modal__text { padding: 14px 18px; font-size: 13px; line-height: 1.6; }
 .mp-modal__text p { margin: 0 0 6px; }
 .mp-modal__text .n { color: var(--accent); font-weight: 500; margin-right: 6px; }
-.mp-result { margin-top: 10px; padding: 8px 12px; border-radius: 10px; background: rgba(122, 162, 247, .18); color: var(--accent); font: 500 13px "JetBrains Mono", ui-monospace, monospace; }
+.mp-result { margin-top: 10px; padding: 8px 12px; border-radius: 10px; background: rgba(242, 85, 44, .18); color: var(--accent); font: 500 13px "JetBrains Mono", ui-monospace, monospace; }
 .mp-modal__note { padding: 8px 18px 12px; font-size: 11px; color: var(--faint); border-top: 1px solid var(--line); }
 .mp-verdict { padding: 14px 16px; border-radius: 14px; border: 1px solid rgba(127, 209, 160, .45); background: rgba(127, 209, 160, .08); }
 .mp-verdict b { display: block; font-size: 20px; color: var(--ok); }
@@ -122,9 +122,9 @@
 /* ---- v4: the solve view (KI column left, task right), battle picks, repo ---- */
 .mp-solve { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 14px; padding: 16px; padding-right: var(--mp-cut, 16px); }
 .mp-ai, .mp-task { border-radius: 16px; border: 1px solid var(--line); background: var(--surface); padding: 14px; min-width: 0; }
-.mp-task { border-color: rgba(122, 162, 247, .45); box-shadow: 0 0 0 4px rgba(122, 162, 247, .08); }
+.mp-task { border-color: rgba(242, 85, 44, .45); box-shadow: 0 0 0 4px rgba(242, 85, 44, .08); }
 .mp-ai__head { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
-.mp-orb { width: 26px; height: 26px; border-radius: 50%; flex: none; background: conic-gradient(from 0deg, #7aa2f7, #7fd1a0, #e8c170, #7aa2f7); box-shadow: 0 0 18px rgba(122, 162, 247, .55); animation: mp-spin 6s linear infinite; }
+.mp-orb { width: 26px; height: 26px; border-radius: 50%; flex: none; background: conic-gradient(from 0deg, #f2552c, #7fd1a0, #e8c170, #f2552c); box-shadow: 0 0 18px rgba(242, 85, 44, .55); animation: mp-spin 6s linear infinite; }
 .mp-ai__head b { display: block; font-size: 13px; }
 .mp-ai__head small { display: block; font-size: 11px; color: var(--muted); }
 .mp-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
@@ -132,10 +132,10 @@
 .mp-step::before { content: ""; position: absolute; left: 10.5px; top: 22px; bottom: 2px; width: 1px; background: var(--line-2); }
 .mp-step:last-child::before { display: none; }
 .mp-step > i { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font: 500 11px/1 "Reddit Sans", sans-serif; font-style: normal; background: var(--tint); color: var(--muted); }
-.mp-step.on > i { background: var(--accent); color: var(--accent-ink); box-shadow: 0 0 0 4px rgba(122, 162, 247, .2); }
+.mp-step.on > i { background: var(--accent); color: var(--accent-ink); box-shadow: 0 0 0 4px rgba(242, 85, 44, .2); }
 .mp-step span { color: var(--ink); }
 .mp-step code { font: 500 12px "JetBrains Mono", ui-monospace, monospace; color: var(--muted); display: block; }
-.mp-res { margin-top: 2px; padding: 10px 12px; border-radius: 12px; border: 1px solid rgba(122, 162, 247, .5); background: rgba(122, 162, 247, .12); font-size: 11px; color: var(--muted); }
+.mp-res { margin-top: 2px; padding: 10px 12px; border-radius: 12px; border: 1px solid rgba(242, 85, 44, .5); background: rgba(242, 85, 44, .12); font-size: 11px; color: var(--muted); }
 .mp-res b { display: block; font: 500 17px "JetBrains Mono", ui-monospace, monospace; color: var(--accent); }
 .mp-task .mp-formula { font-size: 22px; margin: 10px 0 14px; }
 .mp-task .mp-field { font-size: 15px; }
@@ -150,7 +150,7 @@
 .mp-run__head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
 .mp-run__head b { font-size: 14px; }
 .mp-run__bar { height: 6px; border-radius: 99px; background: var(--tint); overflow: hidden; margin-bottom: 6px; }
-.mp-run__bar i { display: block; height: 100%; width: 100%; border-radius: inherit; background: linear-gradient(90deg, #7aa2f7, #7fd1a0); }
+.mp-run__bar i { display: block; height: 100%; width: 100%; border-radius: inherit; background: linear-gradient(90deg, #f2552c, #7fd1a0); }
 .mp-run__line { display: flex; align-items: center; gap: 10px; padding: 6px 0; font-size: 13px; color: var(--muted); border-top: 1px solid var(--line); }
 .mp-run__line i { width: 18px; height: 18px; border-radius: 50%; flex: none; display: grid; place-items: center; font-style: normal; font-size: 11px; font-weight: 700; background: rgba(127, 209, 160, .16); color: var(--ok); }
 .mp-run__line b { color: var(--ink); }

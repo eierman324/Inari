@@ -11,7 +11,7 @@
 <meta property="og:image" content="https://inari.eierman.cc/share.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<meta name="theme-color" content="#0b0d12">
+<meta name="theme-color" content="#110f17">
 <link rel="canonical" href="https://inari.eierman.cc/">
 <meta name="site-kind" content="software">
 <meta name="page-type" content="software">
@@ -24,10 +24,10 @@
 <link rel="stylesheet" href="assets/icons/icon.css">
 <style>
 :root {
-  --p-bg: #0b0d12; --p-surface: #151922; --p-ink: #eef2f8; --p-muted: #959eb0;
-  --p-accent: #7aa2f7; --p-accent-ink: #081022; --p-action: #7aa2f7; --p-action-ink: #081022;
-  --p-inv-bg: #f3f5f9; --p-inv-surface: #e3e8f2; --p-inv-ink: #0b0d12; --p-inv-muted: #555d6e;
-  --p-inv-accent: #3a5fc4; --p-inv-accent-ink: #ffffff; --p-inv-action: #3a5fc4; --p-inv-action-ink: #ffffff;
+  --p-bg: #110f17; --p-surface: #1b1823; --p-ink: #f6efe4; --p-muted: #a79e98;
+  --p-accent: #f2552c; --p-accent-ink: #16131f; --p-action: #f2552c; --p-action-ink: #16131f;
+  --p-inv-bg: #f6efe4; --p-inv-surface: #ebe2d4; --p-inv-ink: #110f17; --p-inv-muted: #5e554f;
+  --p-inv-accent: #d9431f; --p-inv-accent-ink: #ffffff; --p-inv-action: #d9431f; --p-inv-action-ink: #ffffff;
   --font-display: "Reddit Sans", system-ui, sans-serif;
   --font-text: "Reddit Sans", system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
@@ -36,7 +36,7 @@
   --display-tracking-xl: -0.04em;
 }
 </style>
-<link rel="stylesheet" href="mock.css?v=5">
+<link rel="stylesheet" href="mock.css?v=5j">
 <link rel="stylesheet" href="assets/ui/base.css">
 <link rel="stylesheet" href="assets/diagrams/diagram.css">
 <script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
@@ -66,7 +66,7 @@
   .hero__art .mp-win { --mp-cut: var(--ly-cut-room); }
   @media (max-width: 1023px) { .hero__art > .ly-piece--note { left: var(--s-4); bottom: var(--s-4); width: 270px; } }
   @media (max-width: 639px) { .hero__art .mp-ai { display: none; } .hero__art .mp-solve { grid-template-columns: minmax(0, 1fr); } }
-  .hero__art .loop-pause:focus-visible { outline-color: #0b0d12; }
+  .hero__art .loop-pause:focus-visible { outline-color: #110f17; }
   /* app-frame: overview beside the open battle, one window across the wrap */
   #oberflaeche .mp { margin-top: var(--s-7); }
   #oberflaeche .mp-split > .mp-body:first-child .mp-card:nth-child(n+5) { display: none; }
@@ -98,7 +98,7 @@
 <header class="nav">
   <div class="wrap nav__bar">
     <a class="skip-link" href="#top">Zum Inhalt</a>
-    <a class="nav__logo" href="#top"><img src="logo.svg" alt="">Inari</a>
+    <a class="nav__logo" href="#top"><img src="logo.svg?v=fox" alt="">Inari</a>
     <nav class="nav__links" aria-label="Hauptmenü">
       <div class="nav__item">
         <a class="nav__link" href="#oberflaeche">App <svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
@@ -155,7 +155,7 @@
       </div>
       <div class="hero__art span-6 start-7" data-fx="grain-gradient" data-fx-seed="11" role="img" aria-label="Inari löst eine Aufgabe: links der Lösungsweg der KI in drei Schritten, rechts die Aufgabe mit dem eingetragenen Ergebnis, darüber der Fortschritt von „Battle lösen“">
         <div class="ly-piece ly-piece--main mp ui" aria-hidden="true"><div class="mp-win">
-          <div class="mp-bar"><span class="mp-logo"><img src="logo.svg" alt="">Inari<small>Beta</small></span><span class="mp-ava ly-cut-hide">L</span></div>
+          <div class="mp-bar"><span class="mp-logo"><img src="logo.svg?v=fox" alt="">Inari<small>Beta</small></span><span class="mp-ava ly-cut-hide">L</span></div>
           <div class="mp-solve mp-solve--flat">
             <div class="mp-ai">
               <div class="mp-ai__head"><span class="mp-orb"></span><div><b>Lösungsweg</b><small>von der KI</small></div></div>
@@ -195,7 +195,7 @@
         <p class="span-6 start-7">Offen und vorbei getrennt, jedes Battle mit Enddatum und Fortschritt pro Aufgabentyp. Dieselben Daten wie auf MatheBattle, aber ein Klick bringt dich direkt zur Aufgabe, auch auf dem Handy.</p>
       </div>
       <div class="mp ui" data-visual role="img" aria-label="Die App: links deine offenen Battles mit Enddatum, rechts ein Battle mit Fortschritt pro Aufgabentyp, zwei Typen zum Lösen ausgewählt"><div class="mp-win" aria-hidden="true">
-        <div class="mp-bar"><span class="mp-logo"><img src="logo.svg" alt="">Inari<small>Beta</small></span><span class="mp-ava">L</span></div>
+        <div class="mp-bar"><span class="mp-logo"><img src="logo.svg?v=fox" alt="">Inari<small>Beta</small></span><span class="mp-ava">L</span></div>
         <div class="mp-split">
           <div class="mp-body">
             <div class="mp-top"><div><p class="mp-eyebrow">Übersicht</p><p class="mp-h">Hallo Lea</p></div>
@@ -385,7 +385,7 @@
     <div class="closing__links">
       <div class="grid">
         <div class="span-6 stack-4">
-          <a class="nav__logo" href="#top"><img src="logo.svg" alt="">Inari</a>
+          <a class="nav__logo" href="#top"><img src="logo.svg?v=fox" alt="">Inari</a>
           <p class="footer__lede">Inoffizielles Schülerprojekt, nicht verbunden mit MatheBattle oder dessen Betreiber.</p>
         </div>
         <div class="span-2 footer__col"><h3>App</h3><ul><li><a href="#oberflaeche">Battles</a></li><li><a href="#ki">KI</a></li><li><a href="#fragen">Fragen</a></li></ul></div>

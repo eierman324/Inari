@@ -1,13 +1,13 @@
 /* Inari look: the landing page's style (assets/system.css, round, tonal buttons), shared by the app and the legal pages.
    Load it after a page's own CSS. Values come from the landing page's :root and system.css. */
 :root {
-  --bg: #0b0d12; --bg-2: #0b0d12; --surface: #151922; --surface-2: #1c212c;
-  --ink: #eef2f8; --muted: #959eb0; --faint: #6f788c;
-  --accent: #7aa2f7; --accent-deep: #5479d8; --accent-ink: #081022; --accent-rgb: 122, 162, 247;
+  --bg: #110f17; --bg-2: #110f17; --surface: #1b1823; --surface-2: #24202d;
+  --ink: #f6efe4; --muted: #a79e98; --faint: #7a716c;
+  --accent: #f2552c; --accent-deep: #d9431f; --accent-ink: #16131f; --accent-rgb: 242, 85, 44;
   --line: color-mix(in oklab, var(--ink) 11%, transparent); --line-2: color-mix(in oklab, var(--ink) 20%, transparent);
-  /* secondary buttons: a fill that stands off both the page and the cards (#151922), plus a hairline */
+  /* secondary buttons: a fill that stands off both the page and the cards (#1b1823), plus a hairline */
   --tint: color-mix(in oklab, var(--ink) 15%, var(--bg)); --tint-2: color-mix(in oklab, var(--ink) 23%, var(--bg));
-  --glow: rgba(122, 162, 247, .25);
+  --glow: rgba(242, 85, 44, .25);
   --r: 24px; --r-md: 16px; --r-sm: 10px;
   --ease: cubic-bezier(.2, .8, .2, 1);
   color-scheme: dark;
@@ -50,7 +50,7 @@ h1 em { font-style: normal; color: var(--accent); }
 /* boxes: flat card ground, hairline, radius 24 */
 .login, .battle-head, .stat, .card, .type, .empty, .chips, .fact, .modal, .verdict-box { box-shadow: none; }
 .login { background: var(--surface); border-color: var(--line); border-radius: var(--r); }
-.login__brand { background: linear-gradient(165deg, #4a6aa8 0%, #22345a 48%, var(--surface) 100%); }
+.login__brand { background: linear-gradient(165deg, #a8361a 0%, #4a1d14 48%, var(--surface) 100%); }
 .stat, .card { background: var(--surface); border-color: var(--line); border-radius: var(--r); }
 .type { background: var(--surface); border-color: var(--line); border-radius: var(--r-md); }
 .type:hover { background: var(--surface-2); border-color: var(--line-2); transform: none; }
@@ -58,7 +58,7 @@ h1 em { font-style: normal; color: var(--accent); }
 .card.is-open { background: var(--surface); border-color: rgba(var(--accent-rgb), .45); }
 .card.is-open:hover { border-color: var(--accent); box-shadow: none; }
 .card::before, .type::before { display: none; }
-.battle-head { border-radius: var(--r); border-color: var(--line); background: linear-gradient(165deg, rgba(74, 106, 168, .5), var(--surface) 60%); }
+.battle-head { border-radius: var(--r); border-color: var(--line); background: linear-gradient(165deg, rgba(168, 54, 26, .5), var(--surface) 60%); }
 .chips { background: var(--surface); border-color: var(--line); }
 .chip-ind { background: var(--tint-2); box-shadow: none; }
 .fact { background: var(--tint); border-color: transparent; }
