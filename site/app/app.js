@@ -1095,7 +1095,7 @@ async function kahootPlay(pin, nick) {
   if (mine !== kahootTry || location.hash !== '#/kahoot') return; // left meanwhile
   if (!t.token) return kahootView(KAHOOT_END[t.message] || 'Kahoot ist gerade nicht erreichbar.');
   const ws = kahootWs = new WebSocket(`wss://kahoot.it/cometd/${pin}/${t.token}`);
-  let id = 0, cid, sync = { l: 0, o: 0 }, joined = false, answered = false, over = null;
+  let id = 0, cid, sync = { l: 0, o: 0 }, joined = false, answered = false, over = null, picked = null;
   const send = m => ws.send(JSON.stringify([{ clientId: cid, ...m, id: String(++id) }]));
   const ctl = data => send({ channel: '/service/controller', data: { gameid: pin, host: 'kahoot.it', ...data } });
   ws.bye = () => cid && send({ channel: '/meta/disconnect' });
@@ -1135,11 +1135,12 @@ async function kahootPlay(pin, nick) {
   });
   // Kahoot gives an image as a URL or as {id|url}; ids live on its media host
   const pic = x => { const u = typeof x === 'string' ? x : x?.url || (x?.id && `https://media.kahoot.it/${x.id}`); return /^https:\/\//.test(u || '') ? u : null; };
-  // ready = id 1 ("get ready"): show what Kahoot already told us, tiles locked until the question starts (id 2)
+  // ready = id 1 ("get ready"): show what Kahoot already told us; a tile picked now is sent the moment the question starts (id 2)
   function question(c, ready) {
     const type = c.gameBlockType || c.type || 'quiz', qi = c.questionIndex ?? c.gameBlockIndex, label = qi >= 0 ? `Frage ${qi + 1}` : 'Frage';
     const n = c.numberOfChoices ?? c.choices?.length ?? c.quizQuestionAnswers?.[qi] ?? 4;
     answered = false;
+    const pick = picked; picked = null;
     // Kahoot sends title, image and choices only when the host turned on "show questions on players' devices"
     const title = plain(c.title), img = pic(c.image), choices = (c.choices ?? []).map(x => ({ text: plain(x?.answer), img: pic(x?.image) }));
     const head = [h('p', { class: 'eyebrow' }, label), title && h('h2', { class: 'kahoot__q' }, title)];
@@ -1147,14 +1148,20 @@ async function kahootPlay(pin, nick) {
     // shortcut: only single-choice questions (quiz, true/false, poll); the other kinds (multiple select, puzzle, text, slider) come later
     if (!['quiz', 'survey'].includes(type) || n < 1) return stage.replaceChildren(...[...head, pict].filter(Boolean),
       h('p', { class: 'kahoot__note' }, ready ? 'Gleich geht es los.' : 'Diese Frage-Art geht hier noch nicht. Antworte diesmal vorne oder lass sie aus.'));
+    const answer = choice => {
+      answered = true;
+      ctl({ type: 'message', id: 45, content: JSON.stringify({ type, choice, questionIndex: qi, meta: { lag: sync.l || 30 } }) });
+      say('Antwort ist raus.', 'Mal sehen, ob sie stimmt …');
+    };
+    if (!ready && pick != null && pick < n) return answer(pick);
     if (ready && !title && !img && !choices.length) return say(label, 'Lies die Frage vorne.');
-    stage.replaceChildren(...[...head, ready && h('p', { class: 'kahoot__note' }, 'Gleich kannst du antworten …')].filter(Boolean),
+    stage.replaceChildren(...[...head, ready && h('p', { class: 'kahoot__note' }, 'Tipp schon jetzt an: Deine Wahl geht raus, sobald die Frage startet.')].filter(Boolean),
       h('div', { class: 'kahoot__body' }, pict, h('div', { class: 'kahoot__tiles' }, TILES.slice(0, Math.min(n, 4)).map(([name, sym, col], choice) => {
         const ch = choices[choice] || {};
-        return h('button', { type: 'button', style: `--c:${col}`, ...(ready && { disabled: '' }), 'aria-label': ch.text ? `${name}: ${ch.text}` : name, onclick: () => {
-          answered = true;
-          ctl({ type: 'message', id: 45, content: JSON.stringify({ type, choice, questionIndex: qi, meta: { lag: sync.l || 30 } }) });
-          say('Antwort ist raus.', 'Mal sehen, ob sie stimmt …');
+        return h('button', { type: 'button', style: `--c:${col}`, ...(ready && { 'aria-pressed': 'false' }), 'aria-label': ch.text ? `${name}: ${ch.text}` : name, onclick: e => {
+          if (!ready) return answer(choice);
+          picked = choice; // tapping again on another tile changes the pick
+          for (const b of e.currentTarget.parentElement.children) b.setAttribute('aria-pressed', b === e.currentTarget);
         } }, ch.img ? h('img', { src: ch.img, alt: ch.text || name }) : sym, ch.text && h('span', {}, ch.text));
       }))));
   }
