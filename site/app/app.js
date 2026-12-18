@@ -277,7 +277,7 @@ function loginView() {
 
 // Every Mathebattle account gets its own colour, always the same for the same name.
 const hue = s => [...s].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 360, 7);
-const face = (name, big) => h('span', { class: 'face' + (big ? ' big' : ''), style: `--h:${hue(name)}`, 'aria-hidden': 'true' }, name.slice(0, 1).toUpperCase());
+const face = (name, big, label = name.slice(0, 1).toUpperCase()) => h('span', { class: 'face' + (big ? ' big' : ''), style: `--h:${hue(name)}`, 'aria-hidden': 'true' }, label);
 const home = () => (location.hash && location.hash !== '#/' ? (location.hash = '#/') : route());
 
 // The user at the top right: the Mathebattle account in use, otherwise the e-mail. Leads to the account page.
@@ -329,7 +329,7 @@ function pickerView(me) {
     h('h1', {}, 'Was machst du heute?'),
     h('ul', { class: 'profiles' },
       h('li', {}, h('button', { class: 'profile', type: 'button', onclick: e => open(e.currentTarget) },
-        face('MatheBattle', true), h('span', { class: 'profile__name' }, 'MatheBattle'),
+        face('MatheBattle', true, 'MB'), h('span', { class: 'profile__name' }, 'MatheBattle'),
         h('small', {}, a ? a.username : 'Konto verknüpfen')))),
     err,
     h('a', { class: 'btn', href: '#/konto' }, 'Konto verwalten')));
