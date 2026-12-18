@@ -26,18 +26,21 @@ function useAccount(a) {
   sessionStorage.setItem(SESSION, a.session);
 }
 
+// The tab's own Mathebattle session; "Battle lösen" opens more of these slots ({ session }).
+const mainSlot = { get session() { return sessionStorage.getItem(SESSION) || ''; }, set session(v) { sessionStorage.setItem(SESSION, v); } };
 // GET an /api route; on an expired session log in again once with the stored credentials.
-async function api(path, body, retry = true) {
+async function api(path, body, retry = true, slot = mainSlot) {
   const r = await fetch(path, body === undefined
-    ? { headers: { 'x-session': sessionStorage.getItem(SESSION) || '' } }
-    : { method: 'POST', headers: { 'x-session': sessionStorage.getItem(SESSION) || '', 'content-type': 'application/json' }, body: JSON.stringify(body) });
+    ? { headers: { 'x-session': slot.session } }
+    : { method: 'POST', headers: { 'x-session': slot.session, 'content-type': 'application/json' }, body: JSON.stringify(body) });
   if ((r.status === 401 || r.status === 502) && retry && acc()) {
-    useAccount(await call(`/api/accounts/${acc().id}/login`, 'POST'));
-    return api(path, body, false);
+    const a = await call(`/api/accounts/${acc().id}/login`, 'POST');
+    if (slot === mainSlot) useAccount(a); else slot.session = a.session;
+    return api(path, body, false, slot);
   }
   const data = await r.json();
   if (!r.ok) throw new Error(data.error || 'Fehler');
-  if (data.session) sessionStorage.setItem(SESSION, data.session);
+  if (data.session) slot.session = data.session;
   return data;
 }
 
@@ -554,7 +557,8 @@ function aiPanel(onClose) {
 
 // The AI solves the task on `card`: a light scans the task, the steps are typed out, the result pops up.
 // Returns { result, resCard } (result: the "Ergebnis: …" line, null if the AI gave none), or null once alive() is false.
-async function aiSolve(task, ai, card, alive) {
+// pre: the AI's answer when it was already fetched ahead of time.
+async function aiSolve(task, ai, card, alive, pre) {
   const { status, orb, steps, panel, follow } = ai;
   card.classList.add('scanning'); orb.classList.add('busy');
   const frame = card.querySelector('.figure iframe');
@@ -563,9 +567,12 @@ async function aiSolve(task, ai, card, alive) {
   const cycle = setInterval(() => { status.textContent = phrases[Math.min(++k, phrases.length - 1)]; anim(status, [{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 300 }); }, 1800);
   let r;
   try {
-    // the AI also gets the drawn diagram, once the iframe has sent its snapshot
-    for (let i = 0; frame && !snaps.has(frame) && i < 30; i++) await sleep(100);
-    r = await api('/api/explain', { ticket: task.answer.ticket, image: frame ? snaps.get(frame) : undefined });
+    if (pre) r = pre;
+    else {
+      // the AI also gets the drawn diagram, once the iframe has sent its snapshot
+      for (let i = 0; frame && !snaps.has(frame) && i < 30; i++) await sleep(100);
+      r = await api('/api/explain', { ticket: task.answer.ticket, image: frame ? snaps.get(frame) : undefined });
+    }
   } finally { clearInterval(cycle); card.classList.remove('scanning'); orb.classList.remove('busy'); }
   if (!alive()) return null;
   const lines = r.text.split(/\n+/).map(l => l.trim()).filter(Boolean);
@@ -640,7 +647,8 @@ function verdictFx(stage, card, el, verdict, burst = 90) {
 async function solveView(id, picked) {
   loading(true);
   const { battle } = await api(`/api/battles/${id}`);
-  const todo = battle.types.filter(t => picked.includes(String(t.id)) && t.missing > 0);
+  // left: right answers still needed; tries: tasks fetched (a few spare ones for tasks Inari cannot fill in or errors)
+  const todo = battle.types.filter(t => picked.includes(String(t.id)) && t.missing > 0).map(t => ({ ...t, left: t.missing, wrong: 0, tries: 0, done: false }));
   const total = todo.reduce((s, t) => s + t.missing, 0);
   const hash = location.hash;
   let solved = 0, wrongTotal = 0, streak = 0, best = 0, stopped = false;
@@ -665,20 +673,65 @@ async function solveView(id, picked) {
     stage);
   show(root);
   progress();
+  stage.replaceChildren(h('div', { class: 'type-intro' }, h('p', { class: 'eyebrow' }, 'Einen Moment'), h('h2', {}, 'Aufgaben werden vorbereitet …')));
+
+  // Three Mathebattle sessions fetch and solve tasks ahead of time. Each session is its own login, so each gets
+  // a different task, and each holds at most one task: it fetches the next one once its task is handed in.
+  // The screen still goes type by type: a later type's task waits until every earlier type is finished.
+  const extra = acc() ? await Promise.all([0, 1].map(() => call(`/api/accounts/${acc().id}/login`, 'POST').then(a => ({ session: a.session }), () => null))) : [];
+  const slots = [mainSlot, ...extra.filter(Boolean)];
+  const park = h('div', { 'aria-hidden': 'true', style: 'position:fixed;left:-10000px;top:0;width:640px;height:480px' }); // diagrams drawn out of sight for the AI
+  document.body.append(park);
+  let poke = () => {};
+  const changed = () => new Promise(r => (poke = r));
+  addEventListener('hashchange', () => poke(), { once: true }); // leaving must not leave the loop waiting
+  const busyWith = t => slots.filter(s => s.item?.t === t).length;
+  // every free session takes the first unfinished type that needs more tasks than are already being prepared
+  const fill = () => {
+    for (const s of slots) if (!s.item && alive()) {
+      const t = todo.find(t => !t.done && t.tries < t.missing + 4 && busyWith(t) < t.left);
+      if (!t) break;
+      t.tries++;
+      s.item = { t, ready: prepare(s, t) };
+    }
+    poke();
+  };
+  // a task no longer needed: its session takes a new one only once the old request is through
+  const drop = s => { const old = s.item; s.item = { stale: true }; old.ready.then(() => { s.item = null; fill(); }); };
+  fill();
 
   for (const [n, t] of todo.entries()) {
-    if (!alive()) break;
-    const name = t.name.replace(/^\d+\s+/, '');
-    title.textContent = name;
-    await typeIntro(n, name);
-    // after the second wrong answer the type stays as it is and the next one starts;
-    // a few spare tries for tasks Inari cannot fill in or errors
-    let left = t.missing, wrong = 0, tries = 0;
-    while (left > 0 && wrong < 2 && tries++ < t.missing + 4 && alive()) {
-      try { const v = await solveOne(t, wrong); if (v === 'right') left--; else if (v === 'wrong') wrong++; }
-      catch (e) { stage.querySelector('.panel__steps')?.append(h('p', { class: 'notice' }, e.message)); await wait(2000); }
+    let intro = false;
+    // after the second wrong answer the type stays as it is and the next one starts
+    while (alive() && t.left > 0 && t.wrong < 2) {
+      const mine = slots.filter(s => s.item?.t === t);
+      if (!mine.length) {
+        if (t.tries >= t.missing + 4 && !slots.some(s => s.item?.stale)) break;
+        await changed(); continue;
+      }
+      const s = await Promise.race(mine.map(s => s.item.ready.then(() => s)));
+      if (!alive()) break;
+      if (!intro) {
+        intro = true;
+        const name = t.name.replace(/^\d+\s+/, '');
+        title.textContent = name;
+        await typeIntro(n, name);
+      }
+      try {
+        const { task, r, error } = await s.item.ready;
+        if (error) throw error;
+        const v = await solveOne(t, task, r, s);
+        if (v === 'right') t.left--; else if (v === 'wrong') t.wrong++;
+      } catch (e) {
+        (stage.querySelector('.panel__steps') ?? stage).append(h('p', { class: 'notice' }, e.message)); await wait(2000);
+      }
+      s.item = null; fill();
     }
+    t.done = true;
+    for (const s of slots) if (s.item?.t === t) drop(s);
+    fill();
   }
+  park.remove();
   if (!alive()) return;
   // the finish: same world as the solving (aurora, glow), a ring that fills up, tiles that count up, confetti in waves
   const pct = total ? (100 * solved) / total : 0, secs = Math.round((Date.now() - started) / 1000);
@@ -708,11 +761,30 @@ async function solveView(id, picked) {
     await anim(card, [{ opacity: 1 }, { opacity: 0, transform: 'scale(1.08)', filter: 'blur(8px)' }], { duration: 350 })?.finished;
   }
 
-  // one task; Mathebattle's verdict ('right', 'wrong'), or false when it was not handed in
-  async function solveOne(t, wrongs) {
-    const { task } = await api(`/api/battles/${id}/play`, { type: String(t.id) });
-    if (!alive()) return false;
-    if (!task.questionHtml) throw new Error('Diese Aufgabe konnte nicht gelesen werden.');
+  // fetches a task of type t in session s and lets the AI solve it: { task, r } (r: the AI's answer, none
+  // when Inari cannot fill the task in) or { error }. Never rejects.
+  async function prepare(s, t) {
+    try {
+      const { task } = await api(`/api/battles/${id}/play`, { type: String(t.id) }, true, s);
+      if (!task.questionHtml) throw new Error('Diese Aufgabe konnte nicht gelesen werden.');
+      const drawn = task.answer?.fields.some(f => f.type === 'hidden' && !['rsid', 'no_wertung'].includes(f.name));
+      if (!task.answer || drawn || !h('div', {}, clean(task.answer.html, true)).querySelector('input, select') || !alive()) return { task };
+      const fig = splitTask(task.questionHtml).figure;
+      let image;
+      if (fig) {
+        // the AI also gets the drawn diagram: draw it out of sight and wait for its snapshot
+        const f = figure(fig), frame = f.querySelector('iframe');
+        park.append(f);
+        for (let i = 0; !snaps.has(frame) && i < 30; i++) await sleep(100);
+        image = snaps.get(frame); f.remove();
+      }
+      return { task, r: await api('/api/explain', { ticket: task.answer.ticket, image }, true, s) };
+    } catch (error) { return { error }; }
+  }
+
+  // one task, already fetched in session s; Mathebattle's verdict ('right', 'wrong'), or false when it was not handed in
+  async function solveOne(t, task, r, s) {
+    const wrongs = t.wrong;
     const { figure: fig, text } = splitTask(task.questionHtml);
     const fieldsBox = task.answer ? h('div', { class: 'answer__fields' }, clean(task.answer.html, true)) : null;
     const visible = fieldsBox ? [...fieldsBox.querySelectorAll('input, select')] : [];
@@ -733,7 +805,7 @@ async function solveView(id, picked) {
     cardIn(card); panelIn(ai.panel);
     if (!visible.length || drawn) { ai.status.textContent = 'Diese Aufgabe kann Inari nicht ausfüllen. Nächste …'; ai.orb.classList.add('off'); await wait(2200); return false; }
     await wait(900);
-    const got = await aiSolve(task, ai, card, alive);
+    const got = await aiSolve(task, ai, card, alive, r);
     if (!got) return false;
     if (!got.result) { await wait(2200); return false; }
     if (!await typeResult(got.result, visible, card, got.resCard, alive)) return false;
@@ -746,7 +818,7 @@ async function solveView(id, picked) {
     submit.textContent = 'Wird geprüft …';
     const fields = {};
     for (const el of visible) if (el.name && el.offsetParent !== null) fields[el.name] = el.value;
-    const res = (await api('/api/check', { ticket: task.answer.ticket, fields, ai: true })).result || {};
+    const res = (await api('/api/check', { ticket: task.answer.ticket, fields, ai: true }, true, s)).result || {};
     const ok = res.verdict === 'right';
     const verdict = h('div', { class: `verdict big ${res.verdict || ''}`, role: 'status' }, h('b', {}, ok ? 'Richtig!' : res.verdict === 'wrong' ? 'Leider falsch.' : 'Abgegeben.'));
     submit.replaceWith(verdict);
