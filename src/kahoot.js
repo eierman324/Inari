@@ -31,38 +31,25 @@ function calc(s) {
 }
 
 const HEAD = { origin: 'https://kahoot.it', referer: 'https://kahoot.it/', 'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36' };
+const json = (data, status = 200) => Response.json(data, { status, headers: { 'cache-control': 'no-store' } });
 
-// Close codes the app turns into text: 4001 not signed in, 4002 Kahoot changed, 4003 two-step, 4004 no game, 4005 name generator
-async function connect(pin) {
-  const r = await fetch(`https://kahoot.it/reserve/session/${pin}/?${Date.now()}`, { headers: HEAD });
-  const head = r.headers.get('x-kahoot-session-token');
-  if (r.status === 404 || !head) return 4004;
-  const data = await r.json().catch(() => ({}));
-  if (data.twoFactorAuth) return 4003;
-  if (data.namerator) return 4005;
-  let token;
-  try { const key = solve(data.challenge || ''), raw = atob(head); token = [...raw].map((c, i) => String.fromCharCode(c.charCodeAt(0) ^ key.charCodeAt(i % key.length))).join(''); }
-  catch { return 4002; }
-  const up = await fetch(`https://kahoot.it/cometd/${pin}/${token}`, { headers: { ...HEAD, upgrade: 'websocket' } });
-  return up.webSocket ?? 4002;
-}
-
+// GET /api/kahoot?pin=: the token for Kahoot's game socket. The browser opens that socket itself:
+// Kahoot drops players whose socket comes from a data centre (a relay through the worker was cut right at login),
+// and kahoot.it sends no CORS header for us, so only this lookup runs here.
+// Errors as codes the app turns into text: signed-out, changed, two-step, no-game, namerator
 export async function kahoot(req, env, url) {
-  if (url.pathname !== '/api/kahoot') return null;
-  if (req.headers.get('upgrade') !== 'websocket') return new Response('websocket only', { status: 426 });
-  const [client, server] = Object.values(new WebSocketPair());
-  server.accept();
+  if (url.pathname !== '/api/kahoot' || req.method !== 'GET') return null;
+  if (!(await userId(env, req).catch(() => null))) return json({ error: 'signed-out' }, 401);
   const pin = url.searchParams.get('pin') || '';
-  const up = !(await userId(env, req).catch(() => null)) ? 4001 : /^\d{4,10}$/.test(pin) ? await connect(pin).catch(() => 4002) : 4004;
-  if (typeof up === 'number') server.close(up, 'kahoot');
-  else {
-    up.accept();
-    server.addEventListener('message', e => up.send(e.data));
-    up.addEventListener('message', e => server.send(e.data));
-    const end = (ws, code) => { try { ws.close(code, 'kahoot'); } catch {} }; // the other side may be closed already
-    server.addEventListener('close', () => end(up, 1000));
-    up.addEventListener('close', () => end(server, 1000));
-    up.addEventListener('error', () => end(server, 1011));
-  }
-  return new Response(null, { status: 101, webSocket: client });
+  if (!/^\d{4,10}$/.test(pin)) return json({ error: 'no-game' }, 404);
+  const r = await fetch(`https://kahoot.it/reserve/session/${pin}/?${Date.now()}`, { headers: HEAD, signal: AbortSignal.timeout(10_000) });
+  const head = r.headers.get('x-kahoot-session-token');
+  if (r.status === 404 || !head) return json({ error: 'no-game' }, 404);
+  const data = await r.json().catch(() => ({}));
+  if (data.twoFactorAuth) return json({ error: 'two-step' }, 409);
+  if (data.namerator) return json({ error: 'namerator' }, 409);
+  try {
+    const key = solve(data.challenge || ''), raw = atob(head);
+    return json({ token: [...raw].map((c, i) => String.fromCharCode(c.charCodeAt(0) ^ key.charCodeAt(i % key.length))).join('') });
+  } catch { return json({ error: 'changed' }, 502); }
 }

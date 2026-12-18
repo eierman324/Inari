@@ -1056,12 +1056,12 @@ function taskView(task, { label, backTo, stats, again, result }) {
 
 // Deeper pages slide in from the right, going back slides from the left.
 // Kahoot: join a live game with PIN and nickname and answer on the coloured tiles.
-// The worker (/api/kahoot) gets Kahoot's token and relays the socket; this speaks Kahoot's Bayeux messages.
+// The worker (/api/kahoot) gets Kahoot's token; this opens Kahoot's socket and speaks its Bayeux messages.
 let kahootWs = null;
 const KAHOOT_END = {
-  4001: 'Du bist nicht mehr angemeldet.', 4002: 'Kahoot lässt uns gerade nicht rein. Versuch es später noch einmal.',
-  4003: 'Dieses Spiel will die Zwei-Schritt-Bestätigung, die geht hier noch nicht.', 4004: 'Zu dieser PIN läuft kein Spiel.',
-  4005: 'Dieses Spiel vergibt die Namen per Zufallsgenerator, das geht hier noch nicht.',
+  'signed-out': 'Du bist nicht mehr angemeldet.', changed: 'Kahoot lässt uns gerade nicht rein. Versuch es später noch einmal.',
+  'two-step': 'Dieses Spiel will die Zwei-Schritt-Bestätigung, die geht hier noch nicht.', 'no-game': 'Zu dieser PIN läuft kein Spiel.',
+  namerator: 'Dieses Spiel vergibt die Namen per Zufallsgenerator, das geht hier noch nicht.',
 };
 const TILES = [['Dreieck', '▲', '#e21b3c'], ['Raute', '◆', '#1368ce'], ['Kreis', '●', '#d89e00'], ['Quadrat', '■', '#26890c']];
 function kahootView(err) {
@@ -1078,13 +1078,19 @@ function kahootView(err) {
   form.nick.value = localStorage.getItem('mp_kahoot_nick') || '';
   form.pin.focus();
 }
-function kahootPlay(pin, nick) {
-  const ws = kahootWs = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/api/kahoot?pin=${pin}`);
+let kahootTry = 0;
+async function kahootPlay(pin, nick) {
   const stage = h('div', { class: 'kahoot__stage', 'aria-live': 'polite' });
   show(h('section', { class: 'kahoot' }, h('button', { class: 'back', onclick: () => route() }, svg(BACK), 'Verlassen'),
     h('p', { class: 'eyebrow' }, `PIN ${pin} · ${nick}`), stage));
   const say = (title, line) => stage.replaceChildren(h('div', { class: 'kahoot__msg' }, h('h2', {}, title), line && h('p', {}, line)));
   say('Verbinde …');
+  const mine = ++kahootTry;
+  // the token comes from our worker (kahoot.it lets no other site ask for it), the socket goes straight to Kahoot
+  const t = await call(`/api/kahoot?pin=${pin}`).catch(e => e);
+  if (mine !== kahootTry || location.hash !== '#/kahoot') return; // left meanwhile
+  if (!t.token) return kahootView(KAHOOT_END[t.message] || 'Kahoot ist gerade nicht erreichbar.');
+  const ws = kahootWs = new WebSocket(`wss://kahoot.it/cometd/${pin}/${t.token}`);
   let id = 0, cid, sync = { l: 0, o: 0 }, joined = false, answered = false, over = null;
   const send = m => ws.send(JSON.stringify([{ clientId: cid, ...m, id: String(++id) }]));
   const ctl = data => send({ channel: '/service/controller', data: { gameid: pin, host: 'kahoot.it', ...data } });
@@ -1140,7 +1146,7 @@ function kahootPlay(pin, nick) {
     kahootWs = null;
     if (over) return stage.replaceChildren(h('div', { class: 'kahoot__msg' }, h('h2', {}, over[0]), over[1] && h('p', {}, over[1]),
       h('button', { class: 'btn primary', onclick: () => route() }, 'Neues Spiel')));
-    kahootView(KAHOOT_END[e.code] || (joined ? 'Die Verbindung zu Kahoot ist abgerissen.' : 'Kahoot ist gerade nicht erreichbar.'));
+    kahootView(joined ? 'Die Verbindung zu Kahoot ist abgerissen.' : 'Kahoot ist gerade nicht erreichbar.');
   };
 }
 
@@ -1153,7 +1159,7 @@ async function route() {
   lastDepth = d;
   swipe = null;
   const [path, q] = location.hash.slice(1).split('?');
-  kahootWs?.close(); kahootWs = null; // leaving the page leaves the game
+  kahootWs?.close(); kahootWs = null; kahootTry++; // leaving the page leaves the game
   if (path === '/kahoot') {
     const me = await call('/api/me').catch(() => null);
     if (!me) return loginView();
