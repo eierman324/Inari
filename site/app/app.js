@@ -1058,6 +1058,9 @@ function taskView(task, { label, backTo, stats, again, result }) {
 // Kahoot: join a live game with PIN and nickname and answer on the coloured tiles.
 // The worker (/api/kahoot) gets Kahoot's token; this opens Kahoot's socket and speaks its Bayeux messages.
 let kahootWs = null;
+// a bare socket close leaves the player standing in the lobby until Kahoot times out; the Bayeux disconnect removes them at once
+const kahootBye = () => { const ws = kahootWs; kahootWs = null; if (!ws) return; try { ws.bye?.(); } catch {} ws.close(); };
+addEventListener('pagehide', kahootBye); // tab closed, reloaded or left for another site
 const KAHOOT_END = {
   'signed-out': 'Du bist nicht mehr angemeldet.', changed: 'Kahoot lässt uns gerade nicht rein. Versuch es später noch einmal.',
   'two-step': 'Dieses Spiel will die Zwei-Schritt-Bestätigung, die geht hier noch nicht.', 'no-game': 'Zu dieser PIN läuft kein Spiel.',
@@ -1095,6 +1098,7 @@ async function kahootPlay(pin, nick) {
   let id = 0, cid, sync = { l: 0, o: 0 }, joined = false, answered = false, over = null;
   const send = m => ws.send(JSON.stringify([{ clientId: cid, ...m, id: String(++id) }]));
   const ctl = data => send({ channel: '/service/controller', data: { gameid: pin, host: 'kahoot.it', ...data } });
+  ws.bye = () => cid && send({ channel: '/meta/disconnect' });
   const ping = ack => send({ channel: '/meta/connect', ext: { ack, timesync: { ...sync, tc: Date.now() } } });
   const leave = (title, line) => { over = [title, line]; ws.close(); };
   ws.onopen = () => send({ channel: '/meta/handshake', version: '1.0', minimumVersion: '1.0', supportedConnectionTypes: ['websocket', 'long-polling'],
@@ -1172,7 +1176,7 @@ async function route() {
   lastDepth = d;
   swipe = null;
   const [path, q] = location.hash.slice(1).split('?');
-  kahootWs?.close(); kahootWs = null; kahootTry++; // leaving the page leaves the game
+  kahootBye(); kahootTry++; // leaving the page leaves the game
   if (path === '/kahoot') {
     const me = await call('/api/me').catch(() => null);
     if (!me) return loginView();
