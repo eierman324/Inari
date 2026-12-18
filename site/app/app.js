@@ -1119,7 +1119,7 @@ async function kahootPlay(pin, nick) {
     } else if (m.channel === '/meta/connect' && m.ext) {
       if (!joined) {
         joined = true;
-        ctl({ type: 'login', name: nick.replace(/\u200B/g, ''), content: JSON.stringify({ device: { userAgent: navigator.userAgent, screen: { width: screen.width, height: screen.height } } }) });
+        ctl({ type: 'login', name: [...nick].join('\u200B'), content: JSON.stringify({ device: { userAgent: navigator.userAgent, screen: { width: screen.width, height: screen.height } } }) });
       }
       ping(m.ext.ack);
     } else if (m.channel === '/service/status' && d?.status === 'LOCKED') leave('Das Spiel ist gesperrt.', 'Die Lehrkraft lässt gerade niemanden mehr rein.');
