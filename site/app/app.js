@@ -45,7 +45,7 @@ async function api(path, body, retry = true, slot = mainSlot) {
 }
 
 function logout() {
-  // leaves the Mathebattle login only and goes back to the account list
+  // leaves the Mathebattle login only and goes back to the tool picker
   sessionStorage.removeItem(SESSION); sessionStorage.removeItem(ACC);
   history.replaceState(null, '', location.pathname);
   route();
@@ -290,7 +290,7 @@ function header(email) {
   userBox.hidden = false;
 }
 
-// Add a Mathebattle account; on success Inari plays with it right away.
+// Link the Mathebattle account; on success Inari plays with it right away.
 function addAccount() {
   const err = h('p', { class: 'error', role: 'alert', hidden: '' });
   const form = h('form', { class: 'stack', onsubmit: async e => {
@@ -306,8 +306,8 @@ function addAccount() {
     h('div', { class: 'sheet__actions' },
       h('button', { class: 'btn ghost', type: 'button', onclick: () => dlg.close() }, 'Abbrechen'),
       h('button', { class: 'btn primary', type: 'submit' }, 'Hinzufügen')));
-  const dlg = h('dialog', { class: 'sheet', 'aria-label': 'MatheBattle-Konto hinzufügen' },
-    h('h2', {}, 'MatheBattle-Konto hinzufügen'), form,
+  const dlg = h('dialog', { class: 'sheet', 'aria-label': 'MatheBattle-Konto verknüpfen' },
+    h('h2', {}, 'MatheBattle-Konto verknüpfen'), form,
     h('p', { class: 'fine' }, 'Benutzername und Passwort speichern wir verschlüsselt. Der Schlüssel liegt nicht in der Datenbank.'));
   dlg.addEventListener('close', () => dlg.remove());
   document.body.append(dlg);
@@ -315,23 +315,24 @@ function addAccount() {
   form.username.focus();
 }
 
-// Who is playing? One tile per Mathebattle account, like profiles on a streaming service.
+// Which tool? One tile per tool; for now only MatheBattle, with the one linked account (or adding it).
 function pickerView(me) {
   const err = h('p', { class: 'error', role: 'alert', hidden: '' });
-  const pick = async (a, btn) => {
+  const a = me.accounts[0];
+  const open = async btn => {
+    if (!a) return addAccount();
     btn.disabled = true; err.hidden = true;
     try { useAccount(await call(`/api/accounts/${a.id}/login`, 'POST')); route(); }
     catch (x) { err.textContent = x.message; err.hidden = false; btn.disabled = false; }
   };
   show(h('section', { class: 'picker' },
-    h('h1', {}, me.accounts.length ? 'Wer rechnet heute?' : 'Füge dein MatheBattle-Konto hinzu'),
+    h('h1', {}, 'Was machst du heute?'),
     h('ul', { class: 'profiles' },
-      me.accounts.map(a => h('li', {}, h('button', { class: 'profile', type: 'button', onclick: e => pick(a, e.currentTarget) },
-        face(a.username, true), h('span', { class: 'profile__name' }, a.username)))),
-      me.accounts.length < 10 ? h('li', {}, h('button', { class: 'profile', type: 'button', onclick: addAccount },
-        h('span', { class: 'face big plus', 'aria-hidden': 'true' }, '+'), h('span', { class: 'profile__name' }, 'Hinzufügen'))) : null),
+      h('li', {}, h('button', { class: 'profile', type: 'button', onclick: e => open(e.currentTarget) },
+        face('MatheBattle', true), h('span', { class: 'profile__name' }, 'MatheBattle'),
+        h('small', {}, a ? a.username : 'Konto verknüpfen')))),
     err,
-    me.accounts.length ? h('a', { class: 'btn', href: '#/konto' }, 'Konten verwalten') : null));
+    h('a', { class: 'btn', href: '#/konto' }, 'Konto verwalten')));
 }
 
 // Right and wrong answers of the AI ("Battle lösen") and of the user, side by side.
@@ -364,19 +365,19 @@ function settingsView(me) {
   };
   const signOut = async () => { await call('/api/logout', 'POST').catch(() => {}); leave(); home(); };
   const erase = async () => {
-    if (!confirm('Dein Inari-Konto mit allen gespeicherten MatheBattle-Zugängen löschen? Das lässt sich nicht rückgängig machen.')) return;
+    if (!confirm('Dein Inari-Konto mit dem gespeicherten MatheBattle-Zugang löschen? Das lässt sich nicht rückgängig machen.')) return;
     try { await call('/api/me', 'DELETE'); leave(); home(); } catch (x) { oops(x); }
   };
   show(h('section', { class: 'settings' },
     back('Zurück', '#/'),
     h('div', { class: 'settings__head' }, face(me.email, true),
       h('div', {}, h('p', { class: 'eyebrow' }, 'Dein Inari-Konto'), h('h1', {}, me.email))),
-    h('h2', {}, 'MatheBattle-Konten'),
+    h('h2', {}, 'MatheBattle-Konto'),
     h('ul', { class: 'rows' },
       me.accounts.map(a => h('li', {}, face(a.username),
         h('span', { class: 'row__main' }, a.username, acc()?.id === a.id ? h('small', {}, 'Gerade aktiv') : null),
         h('button', { class: 'btn ghost danger', type: 'button', 'aria-label': `${a.username} entfernen`, onclick: () => remove(a) }, 'Entfernen'))),
-      me.accounts.length < 10 ? h('li', {}, h('button', { class: 'btn', type: 'button', onclick: addAccount }, '+ Konto hinzufügen')) : null),
+      me.accounts.length ? null : h('li', {}, h('button', { class: 'btn', type: 'button', onclick: addAccount }, '+ Konto verknüpfen'))),
     h('h2', {}, 'Anmelden mit'),
     h('ul', { class: 'rows' }, Object.entries(WAYS).map(([k, label]) => h('li', {}, wayIcon(k),
       h('span', { class: 'row__main' }, label),

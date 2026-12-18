@@ -115,6 +115,7 @@ form.stack { display: grid; gap: 16px; margin-top: 24px; }
 .profile:hover .face.plus { border-color: var(--ink); color: var(--ink); }
 .profile:disabled { opacity: .55; cursor: progress; }
 .profile__name { max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 16px; }
+.profile small { margin-top: -8px; font-size: 13px; color: var(--muted); max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .picker .error { margin: -16px 0 24px; }
 .settings { max-width: 640px; margin: 0 auto; }
 .settings__head { display: flex; align-items: center; gap: 20px; }

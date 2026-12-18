@@ -1,12 +1,12 @@
 // Inari accounts: sign in with Google, Discord or a link by e-mail. All three land on the same account
-// when they share a verified e-mail. An account keeps several Mathebattle logins, sealed with CRED_KEY.
+// when they share a verified e-mail. An account keeps one Mathebattle login, sealed with CRED_KEY.
 import { counts } from './stats.js';
 import { login } from './mathebattle.js';
 import { seal, open } from './crypto.js';
 import { human } from './turnstile.js';
 
 const DAY = 86400;
-const MAX_MB = 10;
+const MAX_MB = 1;
 const json = (data, status = 200, headers = {}) => Response.json(data, { status, headers: { 'cache-control': 'no-store', ...headers } });
 const cookie = (req, name) => req.headers.get('cookie')?.match(new RegExp(`(?:^|;\\s*)${name}=([^;]*)`))?.[1];
 const setCookie = (name, value, age) => `${name}=${value}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${age}`;
@@ -183,7 +183,7 @@ export async function accounts(req, env, url) {
     const { username, password } = await req.json();
     if (typeof username !== 'string' || typeof password !== 'string' || !username.trim() || !password) return json({ error: 'missing credentials' }, 400);
     const n = await env.DB.prepare('SELECT COUNT(*) AS n FROM mb_accounts WHERE user_id = ?').bind(uid).first('n');
-    if (n >= MAX_MB) return json({ error: `Mehr als ${MAX_MB} MatheBattle-Konten gehen nicht.` }, 409);
+    if (n >= MAX_MB) return json({ error: 'Du hast schon ein MatheBattle-Konto verknüpft. Entferne es zuerst unter Konto.' }, 409);
     const mb = await mbLogin(env, { username: username.trim(), password }); // throws 'login failed' on wrong data, so only working logins are stored
     const id = crypto.randomUUID();
     await env.DB.prepare('INSERT INTO mb_accounts (id, user_id, secret, created_at) VALUES (?, ?, ?, ?)')

@@ -368,6 +368,7 @@ assert.equal(parseResult(`<h2>Richtig !</h2> <div id='response'><h4>Lösung:</h4
   r = await add(g, { username: 'schueler1', password: 'right' });
   const acc = await r.json();
   assert.ok(acc.id && acc.session && acc.username === 'schueler1' && !JSON.stringify(acc).includes('right'));
+  assert.equal((await add(g, { username: 'schueler2', password: 'right' })).status, 409); // one Mathebattle account per user
   const row = db.prepare('SELECT secret FROM mb_accounts').get();
   assert.ok(!row.secret.includes('right') && !row.secret.includes('schueler1'));
   assert.deepEqual((await (await me(d)).json()).accounts, [{ id: acc.id, username: 'schueler1' }]);
