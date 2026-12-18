@@ -1064,8 +1064,10 @@ addEventListener('pagehide', kahootBye); // tab closed, reloaded or left for ano
 const KAHOOT_END = {
   'signed-out': 'Du bist nicht mehr angemeldet.', changed: 'Kahoot lässt uns gerade nicht rein. Versuch es später noch einmal.',
   'two-step': 'Dieses Spiel will die Zwei-Schritt-Bestätigung, die geht hier noch nicht.', 'no-game': 'Zu dieser PIN läuft kein Spiel.',
-  namerator: 'Dieses Spiel vergibt die Namen per Zufallsgenerator, das geht hier noch nicht.',
 };
+// When the host turns on the name generator, Kahoot expects a generated name (not a typed one), just like its own app. Any name works as long as usingNamerator is true.
+const KAHOOT_WORDS = [['Flinke', 'Kluge', 'Wilde', 'Mutige', 'Schnelle', 'Freche', 'Starke', 'Coole', 'Rote', 'Blaue'], ['Füchse', 'Wölfe', 'Löwen', 'Tiger', 'Adler', 'Pandas', 'Haie', 'Bären', 'Falken', 'Drachen']];
+const kahootName = () => { const [a, b] = KAHOOT_WORDS; return a[Math.random() * a.length | 0] + b[Math.random() * b.length | 0] + (Math.random() * 90 + 10 | 0); };
 const plain = t => typeof t === 'string' ? t.replace(/<[^>]*>/g, '').trim() : '';
 const TILES = [['Dreieck', '▲', '#e21b3c'], ['Raute', '◆', '#1368ce'], ['Kreis', '●', '#d89e00'], ['Quadrat', '■', '#26890c']];
 function kahootView(err) {
@@ -1085,8 +1087,8 @@ function kahootView(err) {
 let kahootTry = 0;
 async function kahootPlay(pin, nick) {
   const stage = h('div', { class: 'kahoot__stage', 'aria-live': 'polite' });
-  show(h('section', { class: 'kahoot' }, h('button', { class: 'back', onclick: () => route() }, svg(BACK), 'Verlassen'),
-    h('p', { class: 'eyebrow' }, `PIN ${pin} · ${nick}`), stage));
+  const crumb = h('p', { class: 'eyebrow' }, `PIN ${pin} · ${nick}`);
+  show(h('section', { class: 'kahoot' }, h('button', { class: 'back', onclick: () => route() }, svg(BACK), 'Verlassen'), crumb, stage));
   const say = (title, line) => stage.replaceChildren(h('div', { class: 'kahoot__msg' }, h('h2', {}, title), line && h('p', {}, line)));
   say('Verbinde …');
   const mine = ++kahootTry;
@@ -1094,6 +1096,9 @@ async function kahootPlay(pin, nick) {
   const t = await call(`/api/kahoot?pin=${pin}`).catch(e => e);
   if (mine !== kahootTry || location.hash !== '#/kahoot') return; // left meanwhile
   if (!t.token) return kahootView(KAHOOT_END[t.message] || 'Kahoot ist gerade nicht erreichbar.');
+  // host uses the name generator: the typed name is not allowed there, so we join with a generated one like Kahoot's app
+  if (t.namerator) nick = kahootName();
+  crumb.textContent = `PIN ${pin} · ${nick}`;
   const ws = kahootWs = new WebSocket(`wss://kahoot.it/cometd/${pin}/${t.token}`);
   let id = 0, cid, sync = { l: 0, o: 0 }, joined = false, answered = false, over = null, picked = null;
   const send = m => ws.send(JSON.stringify([{ clientId: cid, ...m, id: String(++id) }]));
@@ -1120,8 +1125,8 @@ async function kahootPlay(pin, nick) {
     } else if (m.channel === '/service/status' && d?.status === 'LOCKED') leave('Das Spiel ist gesperrt.', 'Die Lehrkraft lässt gerade niemanden mehr rein.');
     else if (m.channel === '/service/controller' && d?.type === 'loginResponse') {
       if (d.error) return leave(/duplicate/i.test(d.description) ? 'Den Namen gibt es in diesem Spiel schon.' : 'Beitritt abgelehnt.', d.description);
-      ctl({ type: 'message', id: 16, content: JSON.stringify({ usingNamerator: false }) });
-      say(`Du bist drin, ${nick}!`, 'Siehst du deinen Namen vorne? Gleich geht es los.');
+      ctl({ type: 'message', id: 16, content: JSON.stringify({ usingNamerator: !!t.namerator }) });
+      say(`Du bist drin, ${nick}!`, t.namerator ? 'Diesen Namen hat der Zufallsgenerator vergeben. Siehst du ihn vorne?' : 'Siehst du deinen Namen vorne? Gleich geht es los.');
     } else if (m.channel === '/service/player' && d) {
       if (d.id === 9) say('Los geht’s!', 'Die erste Frage kommt gleich.');
       else if (d.id === 1) question(c, true);

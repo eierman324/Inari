@@ -36,7 +36,8 @@ const json = (data, status = 200) => Response.json(data, { status, headers: { 'c
 // GET /api/kahoot?pin=: the token for Kahoot's game socket. The browser opens that socket itself:
 // Kahoot drops players whose socket comes from a data centre (a relay through the worker was cut right at login),
 // and kahoot.it sends no CORS header for us, so only this lookup runs here.
-// Errors as codes the app turns into text: signed-out, changed, two-step, no-game, namerator
+// Errors as codes the app turns into text: signed-out, changed, two-step, no-game
+// namerator (host's random-name generator) is not an error: we return the flag and the app joins with a generated name, like Kahoot's own app
 export async function kahoot(req, env, url) {
   if (url.pathname !== '/api/kahoot' || req.method !== 'GET') return null;
   if (!(await userId(env, req).catch(() => null))) return json({ error: 'signed-out' }, 401);
@@ -47,9 +48,8 @@ export async function kahoot(req, env, url) {
   if (r.status === 404 || !head) return json({ error: 'no-game' }, 404);
   const data = await r.json().catch(() => ({}));
   if (data.twoFactorAuth) return json({ error: 'two-step' }, 409);
-  if (data.namerator) return json({ error: 'namerator' }, 409);
   try {
     const key = solve(data.challenge || ''), raw = atob(head);
-    return json({ token: [...raw].map((c, i) => String.fromCharCode(c.charCodeAt(0) ^ key.charCodeAt(i % key.length))).join('') });
+    return json({ token: [...raw].map((c, i) => String.fromCharCode(c.charCodeAt(0) ^ key.charCodeAt(i % key.length))).join(''), namerator: !!data.namerator });
   } catch { return json({ error: 'changed' }, 502); }
 }
