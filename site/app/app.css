@@ -603,4 +603,7 @@ body:has(.task) .app-legal { display: none; }
 .kahoot__tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 16px; }
 .kahoot__tiles button { min-height: clamp(110px, 22vh, 180px); border: 0; border-radius: 16px; background: var(--c); color: #fff; font-size: 44px; cursor: pointer; transition: transform .15s, filter .15s; }
 .kahoot__tiles button:hover, .kahoot__tiles button:focus-visible { filter: brightness(1.12); transform: scale(1.02); outline: 3px solid #fff; outline-offset: 2px; }
+.kahoot__q { font-size: clamp(20px, 3.5vw, 28px); text-align: center; margin: 8px 0 0; }
+.kahoot__tiles button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; }
+.kahoot__tiles button span { font-size: clamp(15px, 2.4vw, 20px); font-weight: 600; line-height: 1.25; padding: 0 12px; overflow-wrap: anywhere; }
 .kahoot__tiles button:active { transform: scale(.97); }

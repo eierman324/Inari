@@ -1063,6 +1063,7 @@ const KAHOOT_END = {
   'two-step': 'Dieses Spiel will die Zwei-Schritt-Bestätigung, die geht hier noch nicht.', 'no-game': 'Zu dieser PIN läuft kein Spiel.',
   namerator: 'Dieses Spiel vergibt die Namen per Zufallsgenerator, das geht hier noch nicht.',
 };
+const plain = t => typeof t === 'string' ? t.replace(/<[^>]*>/g, '').trim() : '';
 const TILES = [['Dreieck', '▲', '#e21b3c'], ['Raute', '◆', '#1368ce'], ['Kreis', '●', '#d89e00'], ['Quadrat', '■', '#26890c']];
 function kahootView(err) {
   const form = h('form', { class: 'stack', onsubmit: e => {
@@ -1119,7 +1120,7 @@ async function kahootPlay(pin, nick) {
       say(`Du bist drin, ${nick}!`, 'Siehst du deinen Namen vorne? Gleich geht es los.');
     } else if (m.channel === '/service/player' && d) {
       if (d.id === 9) say('Los geht’s!', 'Die erste Frage kommt gleich.');
-      else if (d.id === 1) say(`Frage ${c.questionIndex + 1}`, 'Lies die Frage vorne.');
+      else if (d.id === 1) say(`Frage ${c.questionIndex + 1}`, plain(c.title) || 'Lies die Frage vorne.');
       else if (d.id === 2) question(c);
       else if (d.id === 4 && !answered) say('Zeit ist um.');
       else if (d.id === 8) say(c.isCorrect ? `Richtig! +${c.points ?? 0}` : 'Leider falsch.', [c.totalScore != null && `${c.totalScore} Punkte`, c.rank && `Platz ${c.rank}`].filter(Boolean).join(' · '));
@@ -1134,12 +1135,14 @@ async function kahootPlay(pin, nick) {
     answered = false;
     // shortcut: only single-choice questions (quiz, true/false, poll); the other kinds (multiple select, puzzle, text, slider) come later
     if (!['quiz', 'survey'].includes(type) || n < 1) return say(`Frage ${c.questionIndex + 1}`, 'Diese Frage-Art geht hier noch nicht. Antworte diesmal vorne oder lass sie aus.');
-    stage.replaceChildren(h('div', { class: 'kahoot__tiles' }, TILES.slice(0, Math.min(n, 4)).map(([name, sym, col], choice) =>
-      h('button', { type: 'button', style: `--c:${col}`, 'aria-label': name, onclick: () => {
+    // Kahoot sends title and choices only when the host turned on "show questions on players' devices"
+    const title = plain(c.title), texts = (c.choices ?? []).map(x => plain(x?.answer));
+    stage.replaceChildren(...[title && h('h2', { class: 'kahoot__q' }, title), h('div', { class: 'kahoot__tiles' }, TILES.slice(0, Math.min(n, 4)).map(([name, sym, col], choice) =>
+      h('button', { type: 'button', style: `--c:${col}`, 'aria-label': texts[choice] ? `${name}: ${texts[choice]}` : name, onclick: () => {
         answered = true;
         ctl({ type: 'message', id: 45, content: JSON.stringify({ type, choice, questionIndex: c.questionIndex, meta: { lag: sync.l || 30 } }) });
         say('Antwort ist raus.', 'Mal sehen, ob sie stimmt …');
-      } }, sym))));
+      } }, sym, texts[choice] && h('span', {}, texts[choice]))))].filter(Boolean));
   }
   ws.onclose = e => {
     if (kahootWs !== ws) return; // the user left
