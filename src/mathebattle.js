@@ -1,6 +1,6 @@
 // Talks to mathebattle.de like its own login form does. Never stores or logs the password.
 const BASE = 'https://mathebattle.de';
-const UA = 'Mozilla/5.0 (MathePeace)';
+const UA = 'Mozilla/5.0 (Inari)';
 
 // Collect "name=value" pairs from Set-Cookie headers into one Cookie header.
 function mergeCookies(jar, res) {
@@ -42,7 +42,7 @@ export async function get(cookies, path) {
   return { status: res.status, location: res.headers.get('location'), html: await res.text() };
 }
 
-// The only POSTs MathePeace sends, each started by the user: start a battle round, check one answer, preview a term.
+// The only POSTs Inari sends, each started by the user: start a battle round, check one answer, preview a term.
 const POSTS = /^\/(edu_battles\/play\/\d+|edu_battles\/check\/\d+|edu_randomtasks\/check|edu_randomtasks\/show_term)$/;
 export async function post(cookies, path, form, headers = {}) {
   if (!POSTS.test(path)) throw new Error('bad path');

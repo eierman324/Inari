@@ -130,7 +130,7 @@ export async function tickets(req, env, url, ctx) {
       permission_overwrites: [...overwrites(team), ...(env.TICKET_OPENER ? [{ id: env.TICKET_OPENER, type: 0, allow: String(1024 | 65536), deny: '2048' }] : [])],
     } });
     await discord(env, `/channels/${panel.id}/messages`, { method: 'POST', body: {
-      content: '## 🎫 Support\nDu brauchst Hilfe mit MathePeace? Klick auf den Button. Dann bekommst du einen privaten Kanal, den nur du und das Team sehen.',
+      content: '## 🎫 Support\nDu brauchst Hilfe mit Inari? Klick auf den Button. Dann bekommst du einen privaten Kanal, den nur du und das Team sehen.',
       components: [{ type: 1, components: [{ type: 2, style: 1, label: 'Ticket erstellen', emoji: { name: '🎫' }, custom_id: 'ticket:open' }] }],
     } });
     return json({ TICKET_GUILD: g, TICKET_CATEGORY: cat.id, panel: panel.id });
@@ -154,9 +154,9 @@ export async function tickets(req, env, url, ctx) {
         method: 'POST', headers: { authorization: `Bearer ${env.RESEND_KEY}`, 'content-type': 'application/json' },
         body: JSON.stringify({
           from: env.MAIL_FROM, to: [t.email], reply_to: env.SUPPORT_MAIL,
-          subject: `[Ticket #${t.id}] ${t.subject || 'Deine Anfrage bei MathePeace'}`,
+          subject: `[Ticket #${t.id}] ${t.subject || 'Deine Anfrage bei Inari'}`,
           // shortcut: Discord's file links expire after about a day; attach the files to the mail if that bites
-          text: `${text}${files.length ? '\n\nAnhänge:\n' + files.join('\n') : ''}\n\n${String(b.author ?? '').slice(0, 80) || 'Das Team'}\nMathePeace-Support\n\nAntworte einfach auf diese Mail.`,
+          text: `${text}${files.length ? '\n\nAnhänge:\n' + files.join('\n') : ''}\n\n${String(b.author ?? '').slice(0, 80) || 'Das Team'}\nInari-Support\n\nAntworte einfach auf diese Mail.`,
           headers: t.mail_id ? { 'In-Reply-To': t.mail_id, References: t.mail_id } : undefined,
         }),
       });
@@ -225,7 +225,7 @@ export async function resendWebhook(req, env) {
   if (!(await signedByResend(env, req, body))) return new Response('bad signature', { status: 401 });
   const ev = JSON.parse(body);
   const to = [...(ev.data?.to ?? []), ...(ev.data?.received_for ?? [])].map(a => String(a).toLowerCase());
-  if (ev.type !== 'email.received' || !to.some(a => a.includes(env.SUPPORT_MAIL))) return json({ ok: true });
+  if (ev.type !== 'email.received' || !to.some(a => a.includes(env.SUPPORT_MAIL) || a.includes('mathepeace@eierman.cc'))) return json({ ok: true });
   // Resend delivers again after a timeout or an error: claim the mail so only one run makes the ticket.
   // A claim older than two minutes belongs to a run that died and may be taken over.
   const id = String(ev.data.email_id), now = Date.now();

@@ -1,7 +1,7 @@
 // Cloudflare Turnstile for the e-mail login (app) and the contact form (impressum).
 // Shows itself only when Cloudflare wants a click; the worker checks the token before any mail goes out.
 // Off the live domain it uses Cloudflare's always-pass test key, so wrangler dev works.
-const KEY = location.hostname === 'mathepeace.eierman.cc' ? '0x4AAAAAAG0OdeQxORtci0r5' : '1x00000000000000000000AA';
+const KEY = location.hostname === 'inari.eierman.cc' ? '0x4AAAAAAG0OdeQxORtci0r5' : '1x00000000000000000000AA';
 const FAIL = 'Der Bot-Check lädt nicht. Prüf deine Verbindung oder schalte den Blocker für diese Seite aus.';
 
 let api;

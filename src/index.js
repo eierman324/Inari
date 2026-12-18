@@ -58,6 +58,9 @@ export default {
   scheduled: (ev, env, ctx) => ctx.waitUntil(sweep(env)),
   async fetch(req, env, ctx) {
     const url = new URL(req.url);
+    // old name: pages move to inari (302, temporary on purpose). POSTs (webhooks, Discord) and logins already under way stay.
+    if (url.hostname === 'mathepeace.eierman.cc' && (req.method === 'GET' || req.method === 'HEAD') && !url.pathname.startsWith('/auth/'))
+      return Response.redirect(`https://inari.eierman.cc${url.pathname}${url.search}`, 302);
     if (url.pathname === '/discord') return Response.redirect('https://discord.gg/wz9rEh5CEz', 302); // temporary on purpose: the invite may change
     try {
       const done = await accounts(req, env, url) ?? await contact(req, env, url) ?? await tickets(req, env, url, ctx) ?? await stats(req, env, url);

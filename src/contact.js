@@ -29,8 +29,8 @@ export async function contact(req, env, url) {
   const r = await fetch('https://api.resend.com/emails', {
     method: 'POST', headers: { authorization: `Bearer ${env.RESEND_KEY}`, 'content-type': 'application/json' },
     body: JSON.stringify({
-      from: env.MAIL_FROM, to: [env.CONTACT_TO || 'mathepeace@eierman.cc'], reply_to: email,
-      subject: 'Kontaktformular MathePeace', text: `Von: ${email}\n\n${text}`,
+      from: env.MAIL_FROM, to: [env.CONTACT_TO || 'inari@eierman.cc'], reply_to: email,
+      subject: 'Kontaktformular Inari', text: `Von: ${email}\n\n${text}`,
     }),
   });
   if (!r.ok) return json({ error: 'Die Nachricht ging gerade nicht raus. Versuch es gleich noch einmal oder schreib eine E-Mail.' }, 502);

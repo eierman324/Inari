@@ -1,4 +1,4 @@
-// MathePeace app: a different interface for Mathebattle, talking to our worker (/api/*).
+// Inari app: a different interface for Mathebattle, talking to our worker (/api/*).
 import { guard } from '/turnstile.js?v=2';
 const view = document.getElementById('view');
 const who = document.getElementById('who');
@@ -11,7 +11,7 @@ const MAIL_FOR = 'mp_mail_for'; // the address a login link went to, while this 
 // the old login without an account kept the password in the browser; drop what is left of it
 localStorage.removeItem('mp_creds'); sessionStorage.removeItem('mp_creds');
 
-// The Mathebattle logins live on the server (sealed) in the MathePeace account; this tab only keeps which one is in use.
+// The Mathebattle logins live on the server (sealed) in the Inari account; this tab only keeps which one is in use.
 const ACC = 'mp_acc';
 const acc = () => JSON.parse(sessionStorage.getItem(ACC) || 'null');
 // fetch JSON from the account routes (they use the HttpOnly cookie, not x-session)
@@ -282,7 +282,7 @@ function header(email) {
   userBox.hidden = false;
 }
 
-// Add a Mathebattle account; on success MathePeace plays with it right away.
+// Add a Mathebattle account; on success Inari plays with it right away.
 function addAccount() {
   const err = h('p', { class: 'error', role: 'alert', hidden: '' });
   const form = h('form', { class: 'stack', onsubmit: async e => {
@@ -340,7 +340,7 @@ function scoreboard(c) {
   const all = c.ai_right + c.ai_wrong + c.human_right + c.human_wrong;
   return h('div', {},
     h('div', { class: 'scores' }, side('KI', c.ai_right, c.ai_wrong), side('Du selbst', c.human_right, c.human_wrong)),
-    h('p', { class: 'fine' }, all ? `${all} Aufgaben über MathePeace abgegeben, davon ${c.ai_right + c.human_right} richtig.` : 'Noch keine Aufgabe über MathePeace abgegeben.'));
+    h('p', { class: 'fine' }, all ? `${all} Aufgaben über Inari abgegeben, davon ${c.ai_right + c.human_right} richtig.` : 'Noch keine Aufgabe über Inari abgegeben.'));
 }
 
 // The account page, always reachable from the user at the top right.
@@ -356,13 +356,13 @@ function settingsView(me) {
   };
   const signOut = async () => { await call('/api/logout', 'POST').catch(() => {}); leave(); home(); };
   const erase = async () => {
-    if (!confirm('Dein MathePeace-Konto mit allen gespeicherten MatheBattle-Zugängen löschen? Das lässt sich nicht rückgängig machen.')) return;
+    if (!confirm('Dein Inari-Konto mit allen gespeicherten MatheBattle-Zugängen löschen? Das lässt sich nicht rückgängig machen.')) return;
     try { await call('/api/me', 'DELETE'); leave(); home(); } catch (x) { oops(x); }
   };
   show(h('section', { class: 'settings' },
     back('Zurück', '#/'),
     h('div', { class: 'settings__head' }, face(me.email, true),
-      h('div', {}, h('p', { class: 'eyebrow' }, 'Dein MathePeace-Konto'), h('h1', {}, me.email))),
+      h('div', {}, h('p', { class: 'eyebrow' }, 'Dein Inari-Konto'), h('h1', {}, me.email))),
     h('h2', {}, 'MatheBattle-Konten'),
     h('ul', { class: 'rows' },
       me.accounts.map(a => h('li', {}, face(a.username),
@@ -672,7 +672,7 @@ async function solveView(id, picked) {
     title.textContent = name;
     await typeIntro(n, name);
     // after the second wrong answer the type stays as it is and the next one starts;
-    // a few spare tries for tasks MathePeace cannot fill in or errors
+    // a few spare tries for tasks Inari cannot fill in or errors
     let left = t.missing, wrong = 0, tries = 0;
     while (left > 0 && wrong < 2 && tries++ < t.missing + 4 && alive()) {
       try { const v = await solveOne(t, wrong); if (v === 'right') left--; else if (v === 'wrong') wrong++; }
@@ -731,7 +731,7 @@ async function solveView(id, picked) {
       fieldsBox ? h('div', { class: 'answer' }, fieldsBox, submit) : null);
     stage.replaceChildren(ai.panel, card);
     cardIn(card); panelIn(ai.panel);
-    if (!visible.length || drawn) { ai.status.textContent = 'Diese Aufgabe kann MathePeace nicht ausfüllen. Nächste …'; ai.orb.classList.add('off'); await wait(2200); return false; }
+    if (!visible.length || drawn) { ai.status.textContent = 'Diese Aufgabe kann Inari nicht ausfüllen. Nächste …'; ai.orb.classList.add('off'); await wait(2200); return false; }
     await wait(900);
     const got = await aiSolve(task, ai, card, alive);
     if (!got) return false;
@@ -910,7 +910,7 @@ function taskView(task, { label, backTo, stats, again, result }) {
     question(text),
     ok
       ? h('form', { class: 'answer', onsubmit: send }, fieldsBox, term ? preview : null, submit, explainBtn)
-      : h('p', { class: 'notice' }, drawn ? 'Bei dieser Aufgabe zeichnest du die Antwort ins Schaubild. Das kann MathePeace noch nicht.' : 'Diese Eingabeart unterstützt MathePeace noch nicht.'),
+      : h('p', { class: 'notice' }, drawn ? 'Bei dieser Aufgabe zeichnest du die Antwort ins Schaubild. Das kann Inari noch nicht.' : 'Diese Eingabeart unterstützt Inari noch nicht.'),
     // Mathebattle often prints its own input hint under the field; ours only when it does not
     term && !fieldsBox.querySelector('.comment') ? h('p', { class: 'hint' }, h('span', {}, 'Potenzen mit ', h('kbd', {}, '^'), ', mal mit ', h('kbd', {}, '*'))) : null);
   const card = h('div', { class: `solve__task ${fig ? 'has-fig' : ''}` }, fig ? h('div', { class: 'figures' }, figure(fig)) : null, side);

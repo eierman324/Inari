@@ -1,14 +1,14 @@
-# MathePeace
+# Inari
 
-Frieden statt Battle: MathePeace zeigt deine MatheBattle-Battles übersichtlich an und erklärt jede Aufgabe Schritt für Schritt mit KI.
+Frieden statt Battle: Inari zeigt deine MatheBattle-Battles übersichtlich an und erklärt jede Aufgabe Schritt für Schritt mit KI.
 
-Live: [mathepeace.eierman.cc](https://mathepeace.eierman.cc) (Beta, zurzeit kostenlos)
+Live: [inari.eierman.cc](https://inari.eierman.cc) (Beta, zurzeit kostenlos)
 
 > Inoffizielles Schülerprojekt. Nicht verbunden mit MatheBattle oder dessen Betreiber.
 
 ## Was schon geht
 
-- **Login** bei MathePeace mit Google, Discord oder E-Mail-Link. Ein Konto kann mehrere MatheBattle-Zugänge speichern.
+- **Login** bei Inari mit Google, Discord oder E-Mail-Link. Ein Konto kann mehrere MatheBattle-Zugänge speichern.
 - **Battles auf einer Seite**: offen und vorbei getrennt, mit Enddatum und Fortschritt pro Aufgabentyp. Ein Klick führt direkt zur Aufgabe, auch am Handy.
 - **Lösungsweg erklären**: DeepSeek erklärt die Aufgabe in nummerierten Schritten, auch bei Schaubildern. Ist das Antwortfeld leer, trägt die KI ihr Ergebnis ein. Abgeben tust du selbst.
 - **Battle lösen**: Die KI rechnet ausgewählte Aufgabentypen durch und gibt ab, bis jeder Typ fertig ist oder du abbrichst. Nach dem zweiten Fehler lässt sie einen Typ, wie er ist. Die Abgaben zählen bei MatheBattle wie deine eigenen.
@@ -18,7 +18,7 @@ Live: [mathepeace.eierman.cc](https://mathepeace.eierman.cc) (Beta, zurzeit kost
 - MatheBattle-Zugangsdaten liegen mit AES-256-GCM verschlüsselt in der Datenbank, der Schlüssel (`CRED_KEY`) liegt getrennt davon als Worker-Secret.
 - Die MatheBattle-Sitzung reist verschlüsselt im Cookie zum Browser, der Worker selbst hält keinen MatheBattle-Zustand.
 - An DeepSeek geht nur die Aufgabe (Text, Bild, Antwortformular), kein Name und kein Konto, und nur auf Knopfdruck.
-- „Konto löschen“ entfernt alles. Details in der [Datenschutzerklärung](https://mathepeace.eierman.cc/datenschutz.html).
+- „Konto löschen“ entfernt alles. Details in der [Datenschutzerklärung](https://inari.eierman.cc/datenschutz.html).
 
 ## Aufbau
 
@@ -26,7 +26,7 @@ Live: [mathepeace.eierman.cc](https://mathepeace.eierman.cc) (Beta, zurzeit kost
 |------|--------|
 | `src/index.js` | Cloudflare Worker: alle Wege zu MatheBattle, KI-Erklärung (`/api/battles`, `/api/page`, `/api/check`, `/api/explain`, …) |
 | `src/mathebattle.js` | Login bei mathebattle.de und Parser für Battles, Aufgaben und Ergebnisse |
-| `src/accounts.js` | MathePeace-Konten: OAuth (Google, Discord), E-Mail-Link, gespeicherte MatheBattle-Zugänge |
+| `src/accounts.js` | Inari-Konten: OAuth (Google, Discord), E-Mail-Link, gespeicherte MatheBattle-Zugänge |
 | `src/crypto.js` | AES-GCM-Versiegelung für Cookies und Zugangsdaten |
 | `src/contact.js`, `src/turnstile.js` | Kontaktformular, Bot-Check mit Cloudflare Turnstile |
 | `site/` | Landingpage, Impressum, Datenschutz |

@@ -3,8 +3,8 @@
   "name": "mathepeace",
   "main": "src/index.js",
   "compatibility_date": "2026-12-01",
-  "assets": { "directory": "./site", "binding": "ASSETS" },
-  "routes": [{ "pattern": "mathepeace.eierman.cc", "custom_domain": true }],
+  "assets": { "directory": "./site", "binding": "ASSETS", "run_worker_first": true }, // so the mathepeace host redirect sees every page
+  "routes": [{ "pattern": "inari.eierman.cc", "custom_domain": true }, { "pattern": "mathepeace.eierman.cc", "custom_domain": true }],
   "d1_databases": [{ "binding": "DB", "database_name": "mathepeace", "database_id": "964d058a-9191-4e60-815f-3abfd3a96297", "migrations_dir": "migrations" }],
   // support tickets (src/tickets.js); the bot token and RELAY_SECRET are secrets
   "keep_vars": true, // dashboard vars stay
@@ -13,7 +13,7 @@
     "DISCORD_APP_ID": "1582927405167673416",
     "TICKET_ROLE": "1581128883720294420", // team
     "TICKET_OPENER": "1581128898517934110", // may open tickets
-    "SUPPORT_MAIL": "mathepeace@eierman.cc",
+    "SUPPORT_MAIL": "inari@eierman.cc",
     "TICKET_GUILD": "1581125149330116770",
     "TICKET_CATEGORY": "1583252864866844673" // made by POST /discord/setup
   },

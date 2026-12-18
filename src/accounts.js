@@ -1,4 +1,4 @@
-// MathePeace accounts: sign in with Google, Discord or a link by e-mail. All three land on the same account
+// Inari accounts: sign in with Google, Discord or a link by e-mail. All three land on the same account
 // when they share a verified e-mail. An account keeps several Mathebattle logins, sealed with CRED_KEY.
 import { counts } from './stats.js';
 import { login } from './mathebattle.js';
@@ -59,9 +59,9 @@ async function mailCode(env, rid) {
 const esc = s => s.replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const codePage = (email, code) => new Response(`<!doctype html>
 <html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Dein Code · MathePeace</title><meta name="robots" content="noindex"><link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<title>Dein Code · Inari</title><meta name="robots" content="noindex"><link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/fonts/fonts.css"><link rel="stylesheet" href="/look.css?v=4"><link rel="stylesheet" href="/legal/legal.css?v=5"></head>
-<body class="home"><header class="bar"><a class="logo" href="/"><img src="/logo.svg" alt="">MathePeace<small>Beta</small></a></header>
+<body class="home"><header class="bar"><a class="logo" href="/"><img src="/logo.svg" alt="">Inari<small>Beta</small></a></header>
 <main class="legal code-page"><h1>Dein Code</h1>
 <p>Du hast die Anmeldung für <strong>${esc(email)}</strong> auf einem anderen Gerät oder in einem anderen Browser gestartet. Gib dort diesen Code ein:</p>
 <p class="code" aria-label="Code ${code.split('').join(' ')}">${code.slice(0, 3)} ${code.slice(3)}</p>
@@ -128,8 +128,8 @@ export async function accounts(req, env, url) {
     const r = await fetch('https://api.resend.com/emails', {
       method: 'POST', headers: { authorization: `Bearer ${env.RESEND_KEY}`, 'content-type': 'application/json' },
       body: JSON.stringify({
-        from: env.MAIL_FROM, to: [email], subject: 'Dein Login für MathePeace',
-        text: `Hallo,\n\nmit diesem Link meldest du dich bei MathePeace an. Er gilt ${MAIL_MIN} Minuten:\n\n${link}\n\nÖffnest du ihn auf einem anderen Gerät, zeigt er dir einen sechsstelligen Code. Den gibst du dort ein, wo du die Anmeldung gestartet hast.\n\nWenn du das nicht warst, ignoriere diese Mail einfach.`,
+        from: env.MAIL_FROM, to: [email], subject: 'Dein Login für Inari',
+        text: `Hallo,\n\nmit diesem Link meldest du dich bei Inari an. Er gilt ${MAIL_MIN} Minuten:\n\n${link}\n\nÖffnest du ihn auf einem anderen Gerät, zeigt er dir einen sechsstelligen Code. Den gibst du dort ein, wo du die Anmeldung gestartet hast.\n\nWenn du das nicht warst, ignoriere diese Mail einfach.`,
       }),
     });
     if (!r.ok) return json({ error: 'Die Mail ging gerade nicht raus. Versuch es gleich noch einmal.' }, 502);

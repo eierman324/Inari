@@ -1,4 +1,4 @@
-/* MathePeace look: the landing page's style (assets/system.css, round, tonal buttons), shared by the app and the legal pages.
+/* Inari look: the landing page's style (assets/system.css, round, tonal buttons), shared by the app and the legal pages.
    Load it after a page's own CSS. Values come from the landing page's :root and system.css. */
 :root {
   --bg: #0b0d12; --bg-2: #0b0d12; --surface: #151922; --surface-2: #1c212c;

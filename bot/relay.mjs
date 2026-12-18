@@ -1,9 +1,9 @@
-// Gateway relay for MathePeace support tickets. Runs on the NAS because a Cloudflare worker cannot keep Discord's gateway
+// Gateway relay for Inari support tickets. Runs on the NAS because a Cloudflare worker cannot keep Discord's gateway
 // open. It only reports what the team writes in ticket channels to the worker (/discord/relay), which mails it to
 // the user of a mail ticket and drops everything else. Same bot and token as the worker; no port to open.
 import { Client, Events, GatewayIntentBits } from 'discord.js';
 
-const { DISCORD_BOT_TOKEN, RELAY_SECRET, TICKET_CATEGORY, WORKER_URL = 'https://mathepeace.eierman.cc' } = process.env;
+const { DISCORD_BOT_TOKEN, RELAY_SECRET, TICKET_CATEGORY, WORKER_URL = 'https://inari.eierman.cc' } = process.env;
 if (!DISCORD_BOT_TOKEN || !RELAY_SECRET || !TICKET_CATEGORY) throw new Error('DISCORD_BOT_TOKEN, RELAY_SECRET and TICKET_CATEGORY are required');
 const auth = { authorization: `Bearer ${RELAY_SECRET}` };
 
