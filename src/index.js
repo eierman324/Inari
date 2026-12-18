@@ -3,7 +3,7 @@ import { seal, open } from './crypto.js';
 import { accounts, userId } from './accounts.js';
 import { stats, count } from './stats.js';
 import { contact } from './contact.js';
-import { tickets } from './tickets.js';
+import { tickets, sweep } from './tickets.js';
 
 // The Mathebattle session cookies travel to the browser AES-GCM sealed, so the worker keeps no Mathebattle state.
 // The task goes to the browser without its hidden fields; those come back sealed in a ticket,
@@ -55,6 +55,7 @@ async function explain(env, q, f, image) {
 const json = (data, status = 200) => Response.json(data, { status, headers: { 'cache-control': 'no-store' } });
 
 export default {
+  scheduled: (ev, env, ctx) => ctx.waitUntil(sweep(env)),
   async fetch(req, env, ctx) {
     const url = new URL(req.url);
     if (url.pathname === '/discord') return Response.redirect('https://discord.gg/wz9rEh5CEz', 302); // temporary on purpose: the invite may change

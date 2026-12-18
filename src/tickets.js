@@ -111,7 +111,7 @@ export async function tickets(req, env, url, ctx) {
       // the opener loses access, the team keeps the history
       await discord(env, `/channels/${t.channel}`, { method: 'PATCH', body: { name: `zu-${num(t.id)}`, permission_overwrites: overwrites(env) } });
       await env.DB.prepare('UPDATE tickets SET closed_at = ? WHERE id = ?').bind(Date.now(), t.id).run();
-      return `🔒 Ticket geschlossen von <@${who}>.`;
+      return `🔒 Ticket geschlossen von <@${who}>. Der Kanal wird in Kürze gelöscht.`;
     });
     return json({ type: 4, data: { content: 'Das kenne ich nicht.', flags: 64 } });
   }
@@ -166,6 +166,16 @@ export async function tickets(req, env, url, ctx) {
     return json({ sent: !!send });
   }
   return null;
+}
+
+// Every minute (cron): closed tickets lose their channel and their row 30 seconds after closing at the earliest.
+export async function sweep(env) {
+  const { results } = await env.DB.prepare('SELECT id, channel FROM tickets WHERE closed_at < ?').bind(Date.now() - 30_000).all();
+  for (const t of results) {
+    // a channel someone already deleted by hand is gone too
+    const gone = !t.channel || await discord(env, `/channels/${t.channel}`, { method: 'DELETE' }).then(() => true, e => / 404 /.test(e.message));
+    if (gone) await env.DB.prepare('DELETE FROM tickets WHERE id = ?').bind(t.id).run();
+  }
 }
 
 // Quoted history and signatures under a reply stay out of the channel.

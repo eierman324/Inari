@@ -339,6 +339,14 @@ assert.equal(parseResult(`<h2>Richtig !</h2> <div id='response'><h4>Lösung:</h4
     assert.match(dc.at(-1).body.content, /geschlossen/);
     await press('ticket:open');
     assert.match(dc.at(-1).body.content, /Dein Ticket ist offen/, 'a new one after closing');
+    // the cron sweep deletes closed channels after 30 seconds, not before
+    dc.length = 0;
+    await worker.scheduled({}, env, { waitUntil: p => waits.push(p) }); await Promise.all(waits.splice(0));
+    assert.ok(!dc.some(c => c.method === 'DELETE'), 'too early');
+    db.prepare('UPDATE tickets SET closed_at = 1 WHERE closed_at IS NOT NULL').run();
+    await worker.scheduled({}, env, { waitUntil: p => waits.push(p) }); await Promise.all(waits.splice(0));
+    assert.ok(dc.some(c => c.method === 'DELETE' && c.path === `/channels/${userCh}`));
+    assert.equal(db.prepare('SELECT COUNT(*) AS n FROM tickets WHERE closed_at IS NOT NULL').get().n, 0);
 
     // one-time setup: category and support channel only the opener role can see, with the button
     const setup = key => call('/discord/setup', { method: 'POST', headers: { authorization: `Bearer ${key}` } });
